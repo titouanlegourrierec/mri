@@ -1,0 +1,136 @@
+---
+/**
+ * A spin precessing about B0, drawn on a canvas: the magnetisation vector
+ * turns about the vertical axis at a rate set by the slider, the way the
+ * Larmor frequency grows with the field. An example of an interactive
+ * figure; copy its pattern for new ones (props, a <figure> with a caption,
+ * a script scoped to its own element, reduced motion respected).
+ *
+ * Usage in an .mdx page:
+ *   import Precession from "../../../components/Precession.astro";
+ *   <Precession caption="..." />
+ */
+interface Props {
+  /** Shown under the figure. */
+  caption?: string;
+  /** Tip angle of the magnetisation from B0, in degrees. */
+  tilt?: number;
+}
+
+const { caption, tilt = 30 } = Astro.props;
+---
+
+<figure class="precession" data-tilt={tilt}>
+  <canvas width="320" height="240" aria-label="A spin precessing about the B0 axis"></canvas>
+  <label>
+    Field strength <input type="range" min="0.5" max="3" step="0.5" value="1.5" />
+    <output>1.5 T</output>
+  </label>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>
+
+<style>
+  .precession {
+    margin-block: 1.5rem;
+    padding: 1rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 1rem;
+    text-align: center;
+  }
+  canvas {
+    display: block;
+    margin-inline: auto;
+    width: 100%;
+    max-width: 320px;
+    height: auto;
+  }
+  label {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+    justify-content: center;
+    font-size: var(--sl-text-sm);
+  }
+  output {
+    min-width: 9em;
+    text-align: left;
+    font-variant-numeric: tabular-nums;
+  }
+  figcaption {
+    margin-top: 0.5rem;
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-sm);
+  }
+</style>
+
+<script>
+  const GAMMA_MHZ_PER_T = 42.577; // the proton's gyromagnetic ratio, gamma / 2 pi
+
+  for (const fig of document.querySelectorAll<HTMLElement>(".precession")) {
+    const canvas = fig.querySelector("canvas")!;
+    const slider = fig.querySelector("input")!;
+    const out = fig.querySelector("output")!;
+    const ctx = canvas.getContext("2d")!;
+    const tilt = (Number(fig.dataset.tilt) * Math.PI) / 180;
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let phase = 0;
+    let last = performance.now();
+
+    const draw = () => {
+      const { width: w, height: h } = canvas;
+      const accent = getComputedStyle(fig).getPropertyValue("--sl-color-accent").trim();
+      const grey = getComputedStyle(fig).getPropertyValue("--sl-color-gray-4").trim();
+      const cx = w / 2;
+      const cy = h * 0.72;
+      const len = h * 0.55;
+      const rx = Math.sin(tilt) * len;
+      const ry = rx * 0.3;
+      ctx.clearRect(0, 0, w, h);
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = grey;
+      ctx.beginPath(); // B0 axis
+      ctx.moveTo(cx, cy + 20);
+      ctx.lineTo(cx, cy - len - 20);
+      ctx.stroke();
+      const topY = cy - Math.cos(tilt) * len;
+      ctx.beginPath(); // the cone's rim
+      ctx.ellipse(cx, topY, rx, ry, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      const tx = cx + rx * Math.cos(phase);
+      const ty = topY + ry * Math.sin(phase);
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 3;
+      ctx.beginPath(); // M
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(tx, ty);
+      ctx.stroke();
+      ctx.fillStyle = accent;
+      ctx.beginPath();
+      ctx.arc(tx, ty, 5, 0, Math.PI * 2);
+      ctx.fill();
+    };
+
+    const update = () => {
+      const tesla = Number(slider.value);
+      out.textContent = `${tesla} T, ${(GAMMA_MHZ_PER_T * tesla).toFixed(1)} MHz`;
+    };
+
+    const frame = (now: number) => {
+      // Shown at a visible pace, proportional to the field; the real
+      // precession is tens of millions of turns a second.
+      phase += ((now - last) / 1000) * Number(slider.value) * 2;
+      last = now;
+      draw();
+      requestAnimationFrame(frame);
+    };
+
+    slider.addEventListener("input", update);
+    update();
+    if (still) {
+      draw();
+      slider.addEventListener("input", draw);
+    } else {
+      requestAnimationFrame(frame);
+    }
+  }
+</script>

@@ -1,0 +1,24 @@
+/* The site's colours. Starlight builds its whole palette from these three
+   accent shades and its grey scale; see
+   https://starlight.astro.build/guides/css-and-tailwind/#theming
+   The accent is the blue of titouanlegourrierec.github.io. */
+
+:root {
+  --sl-color-accent-low: #0b2a3d;
+  --sl-color-accent: #3aa0e0;
+  --sl-color-accent-high: #c9e6f8;
+}
+
+:root[data-theme="light"] {
+  --sl-color-accent-low: #d6ebf8;
+  --sl-color-accent: #0277bd;
+  --sl-color-accent-high: #013d63;
+}
+
+/* Display equations scroll sideways on a narrow screen rather than
+   overflowing the column. */
+.katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-block: 0.25rem;
+}

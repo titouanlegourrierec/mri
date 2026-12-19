@@ -1,0 +1,32 @@
+---
+title: MRI, explained
+description: An illustrated introduction to magnetic resonance imaging, from spins to images.
+template: splash
+hero:
+  tagline: From the spin of a proton to the image on the screen, one idea at a time.
+  actions:
+    - text: Start reading
+      link: start/introduction/
+      icon: right-arrow
+    - text: View on GitHub
+      link: https://github.com/titouanlegourrierec/mri
+      icon: external
+      variant: minimal
+---
+
+import { Card, CardGrid } from "@astrojs/starlight/components";
+
+<CardGrid>
+  <Card title="Physics" icon="star">
+    Spins, the main field, excitation and relaxation: where the signal comes from.
+  </Card>
+  <Card title="Imaging" icon="puzzle">
+    Gradients, k-space and contrasts: how a signal becomes an image.
+  </Card>
+  <Card title="Interactive" icon="setting">
+    Figures you can play with, rather than diagrams to memorise.
+  </Card>
+  <Card title="For everyone" icon="open-book">
+    Written for people outside MRI: no prior physics beyond high school.
+  </Card>
+</CardGrid>

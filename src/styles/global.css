@@ -165,6 +165,9 @@ canvas {
 }
 
 .katex-display {
+  /* Contains KaTeX's hidden MathML copy, which is absolutely placed and
+     would otherwise widen the page on phones. */
+  position: relative;
   margin: 1.25rem 0;
   overflow-x: auto;
   overflow-y: hidden;
@@ -221,6 +224,12 @@ canvas {
 .fig input[type="range"] {
   accent-color: var(--accent);
   width: 10rem;
+}
+
+@media (max-width: 520px) {
+  .fig input[type="range"] {
+    width: 7.5rem;
+  }
 }
 
 .fig-caption {

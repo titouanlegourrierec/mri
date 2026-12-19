@@ -1,0 +1,248 @@
+---
+/**
+ * Tip and listen: an RF pulse tips the magnetisation by the chosen flip
+ * angle; its transverse part precesses, and a coil beside it picks up a
+ * voltage (the trace on the right) that fades as the magnetisation relaxes
+ * back along B0. Shown in slow motion: the real precession runs at tens of
+ * MHz and the relaxation in milliseconds to seconds.
+ */
+interface Props {
+  caption?: string;
+}
+
+const { caption } = Astro.props;
+---
+
+<figure class="fig wide signal">
+  <canvas
+    role="img"
+    aria-label="An RF pulse tips the magnetisation, and a coil picks up the signal"
+  ></canvas>
+  <div class="fig-controls">
+    <button class="chip pulse" type="button">
+      Send RF pulse
+    </button>
+    <label>
+      Flip angle <input type="range" min="0" max="180" step="5" value="90" />
+    </label>
+    <output class="angle">90°</output>
+    <button class="chip preset" type="button" data-a="30">
+      30°
+    </button>
+    <button class="chip preset" type="button" data-a="90">
+      90°
+    </button>
+    <button class="chip preset" type="button" data-a="180">
+      180°
+    </button>
+  </div>
+  <div class="readouts">
+    <div class="readout">
+      <span>Along B₀ (Mz)</span>
+      <strong class="mz"></strong>
+    </div>
+    <div class="readout">
+      <span>Transverse (Mxy): the signal</span>
+      <strong class="mxy"></strong>
+    </div>
+  </div>
+  {caption && <figcaption class="fig-caption">{caption}</figcaption>}
+</figure>
+
+<style>
+  .pulse {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--bg);
+    font-weight: 600;
+  }
+  .pulse:hover {
+    filter: brightness(1.1);
+  }
+</style>
+
+<script>
+  import { animate, fitCanvas, token } from "../scripts/animate";
+
+  // Slow-motion constants, in seconds of screen time.
+  const SPIN = 1.1; // turns per second
+  const T1 = 3.2;
+  const T2 = 1.1;
+  const NUTATION = 0.35; // how long the pulse takes to tip M
+  const WINDOW = 5; // seconds of trace shown
+  const RATE = 60; // trace samples per second
+  const NARROW = 520; // px: below, the trace goes under the vector
+
+  for (const fig of document.querySelectorAll<HTMLElement>(".signal")) {
+    const canvas = fig.querySelector("canvas")!;
+    const slider = fig.querySelector<HTMLInputElement>("input")!;
+    const button = fig.querySelector<HTMLButtonElement>(".pulse")!;
+    // M in the frame turning with it: u, v across B0, w along B0.
+    let u = 0;
+    let v = 0;
+    let w = 1;
+    let phase = 0;
+    let tipping = 0; // angle still to apply, radians
+    let carry = 0;
+    const trace: number[] = [];
+
+    const step = (dt: number) => {
+      if (tipping > 0) {
+        const d = Math.min(tipping, ((Number(slider.value) * Math.PI) / 180 / NUTATION) * dt);
+        const c = Math.cos(d);
+        const s = Math.sin(d);
+        [v, w] = [v * c + w * s, -v * s + w * c];
+        tipping -= d;
+      } else {
+        const e2 = Math.exp(-dt / T2);
+        u *= e2;
+        v *= e2;
+        w = 1 - (1 - w) * Math.exp(-dt / T1);
+      }
+      phase += 2 * Math.PI * SPIN * dt;
+      carry += dt * RATE;
+      while (carry >= 1) {
+        carry -= 1;
+        // The coil lies along x: it sees the x part of M in the lab frame.
+        trace.push(u * Math.cos(phase) - v * Math.sin(phase));
+        if (trace.length > WINDOW * RATE) trace.shift();
+      }
+    };
+
+    const draw = () => {
+      const ctx = view.ctx;
+      const W = view.width();
+      const H = view.height();
+      const accent = token(fig, "--accent");
+      const faint = token(fig, "--faint");
+      const line = token(fig, "--line");
+      const fg = token(fig, "--fg");
+      const warm = token(fig, "--warm");
+      ctx.clearRect(0, 0, W, H);
+      ctx.lineCap = "round";
+      ctx.font = "12px ui-sans-serif, system-ui, sans-serif";
+
+      // M in perspective: on the left, or on top on a narrow screen.
+      const narrow = W < NARROW;
+      const cx = narrow ? W * 0.38 : W * 0.2;
+      const cy = narrow ? H * 0.36 : H * 0.58;
+      const len = narrow ? Math.min(W * 0.3, H * 0.24) : Math.min(W * 0.17, H * 0.4);
+      const flat = 0.32;
+      const lx = u * Math.cos(phase) - v * Math.sin(phase);
+      const ly = u * Math.sin(phase) + v * Math.cos(phase);
+      ctx.strokeStyle = line;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); // the transverse plane
+      ctx.ellipse(cx, cy, len, len * flat, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = faint;
+      ctx.beginPath(); // B0 axis
+      ctx.moveTo(cx, cy + len * 0.6);
+      ctx.lineTo(cx, cy - len * 1.25);
+      ctx.stroke();
+      ctx.fillStyle = faint;
+      ctx.fillText("B₀", cx + 6, cy - len * 1.2);
+      // The coil, a ring on the x axis.
+      ctx.strokeStyle = warm;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(cx + len * 1.25, cy, len * 0.12, len * 0.3, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = warm;
+      ctx.fillText("coil", cx + len * 1.12, cy + len * 0.5);
+      // Shadow of M on the plane, then M.
+      const tx = cx + lx * len;
+      const ty = cy + ly * len * flat - w * len;
+      ctx.strokeStyle = accent;
+      ctx.globalAlpha = 0.3;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + lx * len, cy + ly * len * flat);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(tx, ty);
+      ctx.stroke();
+      ctx.fillStyle = accent;
+      ctx.beginPath();
+      ctx.arc(tx, ty, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = fg;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 3, 0, Math.PI * 2);
+      ctx.fill();
+
+      // The voltage in the coil over the last few seconds: on the right, or
+      // underneath on a narrow screen.
+      const x0 = narrow ? 4 : W * 0.44;
+      const x1 = W - 8;
+      const mid = narrow ? H * 0.8 : H * 0.52;
+      const amp = narrow ? H * 0.13 : H * 0.36;
+      ctx.strokeStyle = line;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x0, mid);
+      ctx.lineTo(x1, mid);
+      ctx.stroke();
+      ctx.fillStyle = faint;
+      ctx.fillText("voltage in the coil", x0, narrow ? mid - amp - 10 : 16);
+      ctx.textAlign = "right";
+      ctx.fillText("now", x1, H - 6);
+      ctx.textAlign = "start";
+      ctx.strokeStyle = warm;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      const n = WINDOW * RATE;
+      trace.forEach((s, i) => {
+        const px = x1 - ((trace.length - 1 - i) / n) * (x1 - x0);
+        const py = mid - s * amp;
+        if (i) ctx.lineTo(px, py);
+        else ctx.moveTo(px, py);
+      });
+      ctx.stroke();
+
+      fig.querySelector(".mz")!.textContent = `${Math.round(w * 100)} %`;
+      fig.querySelector(".mxy")!.textContent = `${Math.round(Math.hypot(u, v) * 100)} %`;
+    };
+
+    const view = fitCanvas(
+      canvas,
+      (w) => (w < NARROW ? 0.95 : 0.42),
+      () => draw(),
+    );
+
+    const live = animate(fig, (dt) => {
+      step(dt);
+      draw();
+    });
+
+    const showAngle = () => {
+      fig.querySelector(".angle")!.textContent = `${slider.value}°`;
+      fig
+        .querySelectorAll<HTMLButtonElement>(".preset")
+        .forEach((c) => c.setAttribute("aria-pressed", String(c.dataset.a === slider.value)));
+    };
+
+    button.addEventListener("click", () => {
+      tipping = (Number(slider.value) * Math.PI) / 180;
+      if (!live) {
+        // A still: apply the pulse, then run a few seconds at once.
+        trace.length = 0;
+        for (let i = 0; i < WINDOW * RATE * 0.8; i++) step(1 / RATE);
+        draw();
+      }
+    });
+    slider.addEventListener("input", showAngle);
+    fig.querySelectorAll<HTMLButtonElement>(".preset").forEach((c) =>
+      c.addEventListener("click", () => {
+        slider.value = c.dataset.a!;
+        showAngle();
+      }),
+    );
+    showAngle();
+    draw();
+  }
+</script>

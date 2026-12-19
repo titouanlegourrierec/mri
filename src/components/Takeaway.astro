@@ -1,0 +1,24 @@
+---
+/**
+ * The one sentence to remember from a section, placed right under its
+ * heading so a reader skimming the headings and these gets the chapter.
+ */
+---
+
+<div class="takeaway">
+  <slot />
+</div>
+
+<style>
+  .takeaway {
+    padding-left: 1rem;
+    border-left: 3px solid var(--accent);
+    font-size: 1.2rem;
+    line-height: 1.5;
+    font-weight: 550;
+    letter-spacing: -0.01em;
+  }
+  .takeaway > :global(p) {
+    margin: 0;
+  }
+</style>

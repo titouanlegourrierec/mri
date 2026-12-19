@@ -1,0 +1,70 @@
+---
+/**
+ * Detail a first reading can skip, folded: the prose stays short and the
+ * specifics (tables, numbers, side topics) are one click away.
+ */
+interface Props {
+  title: string;
+}
+
+const { title } = Astro.props;
+---
+
+<details class="deeper">
+  <summary>
+    <span class="tag">Go deeper</span>
+    {title}
+  </summary>
+  <div class="inner">
+    <slot />
+  </div>
+</details>
+
+<style>
+  .deeper {
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 0 1.1rem;
+  }
+  summary {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+    padding: 0.85rem 0;
+    cursor: pointer;
+    list-style: none;
+    font-weight: 550;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  summary::after {
+    content: "+";
+    margin-left: auto;
+    color: var(--faint);
+    font-size: 1.25rem;
+    font-weight: 300;
+    transition: transform 0.2s;
+  }
+  .deeper[open] summary::after {
+    transform: rotate(45deg);
+  }
+  .tag {
+    flex: none;
+    padding: 0.1rem 0.5rem;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .inner {
+    padding-bottom: 1.1rem;
+  }
+  .inner > :global(* + *) {
+    margin-top: 0.9em;
+  }
+</style>

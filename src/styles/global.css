@@ -21,7 +21,7 @@
     sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --column: 42rem;
-  --wide: 56rem;
+  --wide: 52rem;
   --radius: 14px;
 }
 
@@ -92,14 +92,14 @@ canvas {
   padding-inline: 1.25rem;
 }
 
-.prose > * + * {
-  margin-top: 1.1em;
+/* Same specificity, so the order decides: no margins, then one between
+   blocks. Headings and figures set their own, more specific ones. */
+.prose > * {
+  margin-block: 0;
 }
 
-.prose p,
-.prose ul,
-.prose ol {
-  margin-block: 0;
+.prose > * + * {
+  margin-top: 1.1em;
 }
 
 .prose ul,

@@ -148,17 +148,18 @@ const sections = headings.filter((h) => h.depth === 2);
   .content {
     margin-top: 3rem;
   }
-  /* The sections, in the left margin from 1200px; hidden below. */
+  /* The sections, in the left margin from 1360px, clear of the wide
+     figures; hidden below. */
   .toc {
     display: none;
   }
-  @media (min-width: 1200px) {
+  @media (min-width: 1360px) {
     .toc {
       display: block;
       position: fixed;
       top: 7rem;
-      left: max(1.5rem, calc(50vw - var(--column) / 2 - 16rem));
-      width: 12rem;
+      left: calc(50vw - var(--wide) / 2 - 12.5rem);
+      width: 11rem;
       font-size: 0.8rem;
       line-height: 1.4;
     }

@@ -1,0 +1,245 @@
+---
+/**
+ * The electromagnetic spectrum on a log scale, from 1 MHz to 100 EHz, with
+ * the band MRI uses and the region where a photon carries enough energy to
+ * ionise (about 10 eV and up). The slider moves a marker along it; the
+ * readouts give that wave's wavelength and photon energy.
+ */
+interface Props {
+  caption?: string;
+}
+
+const { caption } = Astro.props;
+
+const LO = 6;
+const HI = 20;
+const X0 = 16;
+const X1 = 704;
+const x = (lg: number) => X0 + ((lg - LO) / (HI - LO)) * (X1 - X0);
+const lg = Math.log10;
+
+const bands = [
+  { name: "Radio", from: 6, to: lg(3e8) },
+  { name: "Microwave", from: lg(3e8), to: lg(3e11) },
+  { name: "Infrared", from: lg(3e11), to: lg(4.3e14) },
+  { name: "UV", from: lg(7.5e14), to: lg(3e16) },
+  { name: "X-rays", from: lg(3e16), to: 20 },
+];
+const visible = { from: lg(4.3e14), to: lg(7.5e14) };
+const mri = { from: lg(8.5e6), to: lg(3e8) };
+const ionising = lg(2.4e15); // a 10 eV photon
+const ticks = [
+  [6, "1 MHz"],
+  [9, "1 GHz"],
+  [12, "1 THz"],
+  [15, "1 PHz"],
+  [18, "1 EHz"],
+] as const;
+const presets = [
+  ["MRI at 1.5 T", 63.87e6],
+  ["Wi-Fi", 2.4e9],
+  ["Green light", 5.6e14],
+  ["Dental X-ray", 1.5e19],
+] as const;
+---
+
+<figure class="fig wide spectrum">
+  <div class="scroll">
+    <svg class="plot" viewBox="0 0 720 132" role="img" aria-label="The electromagnetic spectrum">
+      <defs>
+        <linearGradient id="spectrum-visible" x1="0" x2="1">
+          <stop offset="0" stop-color="#e5484d"></stop>
+          <stop offset="0.35" stop-color="#f5d90a"></stop>
+          <stop offset="0.6" stop-color="#46a758"></stop>
+          <stop offset="1" stop-color="#6e56cf"></stop>
+        </linearGradient>
+        <pattern
+          id="spectrum-hatch"
+          width="6"
+          height="6"
+          patternUnits="userSpaceOnUse"
+          patternTransform="rotate(45)"
+        >
+          <line x1="0" y1="0" x2="0" y2="6" class="hatch"></line>
+        </pattern>
+      </defs>
+      <rect class="ion" x={x(ionising)} y="30" width={X1 - x(ionising)} height="60"></rect>
+      <text class="ion-label" x={x(ionising) + 6} y="24">
+        Ionising: can break chemical bonds →
+      </text>
+      {bands.map((b) => (
+        <>
+          <rect
+            class="band"
+            x={x(b.from) + 1}
+            y="48"
+            width={x(b.to) - x(b.from) - 2}
+            height="24"
+            rx="5"
+          />
+          <text x={(x(b.from) + x(b.to)) / 2} y="64" text-anchor="middle" class="band-label">
+            {b.name}
+          </text>
+        </>
+      ))}
+      <rect
+        x={x(visible.from)}
+        y="48"
+        width={x(visible.to) - x(visible.from)}
+        height="24"
+        rx="3"
+        fill="url(#spectrum-visible)"
+      ></rect>
+      <path class="mri" d={`M${x(mri.from)},45 V39 H${x(mri.to)} V45`}></path>
+      <text class="mri-label" x={(x(mri.from) + x(mri.to)) / 2} y="34" text-anchor="middle">
+        MRI
+      </text>
+      {ticks.map(([t, label]) => (
+        <>
+          <line class="tick" x1={x(t)} x2={x(t)} y1="80" y2="86" />
+          <text x={x(t)} y="100" text-anchor="middle">
+            {label}
+          </text>
+        </>
+      ))}
+      <g class="marker">
+        <line x1="0" x2="0" y1="34" y2="110"></line>
+        <circle cx="0" cy="118" r="5"></circle>
+      </g>
+    </svg>
+  </div>
+  <div class="fig-controls">
+    <label>
+      Frequency <input type="range" min={LO} max={HI} step="0.01" value={lg(63.87e6)} />
+    </label>
+    {presets.map(([name, f]) => (
+      <button class="chip" type="button" data-f={f}>
+        {name}
+      </button>
+    ))}
+  </div>
+  <div class="readouts">
+    <div class="readout">
+      <span>Frequency</span>
+      <strong class="f"></strong>
+    </div>
+    <div class="readout">
+      <span>Wavelength</span>
+      <strong class="lambda"></strong>
+    </div>
+    <div class="readout">
+      <span>Photon energy</span>
+      <strong class="e"></strong>
+    </div>
+    <div class="readout">
+      <span>Ionising?</span>
+      <strong class="ionise"></strong>
+    </div>
+  </div>
+  {caption && <figcaption class="fig-caption">{caption}</figcaption>}
+</figure>
+
+<style>
+  /* On a phone the spectrum keeps a readable size and scrolls sideways. */
+  .scroll {
+    overflow-x: auto;
+  }
+  .scroll svg {
+    min-width: 560px;
+  }
+  .band {
+    fill: var(--line);
+  }
+  .band-label {
+    fill: var(--muted);
+    font-size: 11px;
+  }
+  .mri {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 2;
+  }
+  .mri-label {
+    fill: var(--accent);
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .ion {
+    fill: url(#spectrum-hatch);
+  }
+  .hatch {
+    stroke: var(--bad);
+    stroke-width: 1.2;
+    opacity: 0.25;
+  }
+  .ion-label {
+    fill: var(--bad);
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .tick {
+    stroke: var(--faint);
+  }
+  text {
+    fill: var(--muted);
+    font-size: 11px;
+    font-family: var(--font);
+  }
+  .marker line {
+    stroke: var(--fg);
+    stroke-width: 1.5;
+  }
+  .marker circle {
+    fill: var(--fg);
+  }
+  .yes {
+    color: var(--bad);
+  }
+  .no {
+    color: var(--good);
+  }
+</style>
+
+<script>
+  const LO = 6;
+  const HI = 20;
+  const H = 4.135667e-15; // Planck's constant, eV s
+  const C = 2.998e8;
+
+  /** 3 significant digits with an SI prefix: si(6.4e7, "Hz") is "64 MHz". */
+  const si = (v: number, unit: string) => {
+    const prefixes = ["p", "n", "µ", "m", "", "k", "M", "G", "T", "P", "E"];
+    let k = Math.floor(Math.log10(v) / 3);
+    k = Math.max(-4, Math.min(6, k));
+    const n = v / 10 ** (3 * k);
+    return `${Number(n.toPrecision(3))} ${prefixes[k + 4]}${unit}`;
+  };
+
+  for (const fig of document.querySelectorAll<HTMLElement>(".spectrum")) {
+    const slider = fig.querySelector<HTMLInputElement>("input")!;
+    const marker = fig.querySelector<SVGGElement>(".marker")!;
+    const set = (sel: string, text: string) => (fig.querySelector(sel)!.textContent = text);
+
+    const update = () => {
+      const lg = Number(slider.value);
+      const f = 10 ** lg;
+      const e = H * f;
+      marker.setAttribute("transform", `translate(${16 + ((lg - LO) / (HI - LO)) * 688} 0)`);
+      set(".f", si(f, "Hz"));
+      set(".lambda", si(C / f, "m"));
+      set(".e", si(e, "eV"));
+      const ion = fig.querySelector(".ionise")!;
+      ion.textContent = e >= 10 ? "Yes" : "No";
+      ion.className = `ionise ${e >= 10 ? "yes" : "no"}`;
+    };
+
+    slider.addEventListener("input", update);
+    for (const chip of fig.querySelectorAll<HTMLButtonElement>(".chip")) {
+      chip.addEventListener("click", () => {
+        slider.value = String(Math.log10(Number(chip.dataset.f)));
+        update();
+      });
+    }
+    update();
+  }
+</script>

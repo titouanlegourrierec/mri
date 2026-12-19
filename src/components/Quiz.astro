@@ -1,0 +1,106 @@
+---
+/**
+ * One multiple-choice question. Clicking an option marks it right or wrong
+ * and shows the explanation (the slot). Without JavaScript the options are
+ * plain text and the explanation is shown.
+ */
+interface Props {
+  question: string;
+  options: string[];
+  /** Index of the right option. */
+  answer: number;
+}
+
+const { question, options, answer } = Astro.props;
+---
+
+<div class="quiz" data-answer={answer}>
+  <p class="q">{question}</p>
+  <div class="opts">
+    {options.map((o, i) => (
+      <button type="button" class="opt" data-i={i}>
+        {o}
+      </button>
+    ))}
+  </div>
+  <div class="why">
+    <slot />
+  </div>
+</div>
+
+<style>
+  .quiz {
+    padding: 1.25rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+  }
+  .quiz + :global(.quiz) {
+    margin-top: 1rem;
+  }
+  .q {
+    font-weight: 600;
+  }
+  .opts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+  }
+  .opt {
+    font: inherit;
+    font-size: 0.92rem;
+    padding: 0.45rem 0.95rem;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--fg);
+    cursor: pointer;
+  }
+  .opt:hover:not(:disabled) {
+    border-color: var(--accent);
+  }
+  .opt:disabled {
+    cursor: default;
+  }
+  .opt.right {
+    border-color: var(--good);
+    color: var(--good);
+    font-weight: 600;
+  }
+  .opt.wrong {
+    border-color: var(--bad);
+    color: var(--bad);
+    text-decoration: line-through;
+  }
+  .why {
+    margin-top: 0.9rem;
+    color: var(--muted);
+    font-size: 0.95rem;
+  }
+  .quiz.is-js:not(.done) .why {
+    display: none;
+  }
+  .why > :global(* + *) {
+    margin-top: 0.6em;
+  }
+</style>
+
+<script>
+  for (const quiz of document.querySelectorAll<HTMLElement>(".quiz")) {
+    quiz.classList.add("is-js");
+    const answer = Number(quiz.dataset.answer);
+    const opts = [...quiz.querySelectorAll<HTMLButtonElement>(".opt")];
+    for (const opt of opts) {
+      opt.addEventListener("click", () => {
+        const i = Number(opt.dataset.i);
+        opt.classList.add(i === answer ? "right" : "wrong");
+        if (i === answer) {
+          opts.forEach((o) => (o.disabled = true));
+          quiz.classList.add("done");
+        } else {
+          opt.disabled = true;
+        }
+      });
+    }
+  }
+</script>

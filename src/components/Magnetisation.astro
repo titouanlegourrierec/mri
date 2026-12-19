@@ -1,0 +1,212 @@
+---
+/**
+ * Spins jiggling at body temperature. With no field their moments cancel;
+ * switch B0 on (the slider) and, over a few moments, they lean on average
+ * along it and their sum, the net magnetisation M (the arrow on the right),
+ * grows. The lean on screen is exaggerated about 100,000 times; the
+ * readouts give the real numbers.
+ */
+interface Props {
+  caption?: string;
+}
+
+const { caption } = Astro.props;
+---
+
+<figure class="fig magnetisation">
+  <canvas role="img" aria-label="Spins with and without a main magnetic field"></canvas>
+  <div class="fig-controls">
+    <label>
+      B₀ <input type="range" min="0" max="7" step="0.1" value="0" />
+    </label>
+    <button class="chip" type="button" data-t="0">
+      Off
+    </button>
+    <button class="chip" type="button" data-t="1.5">
+      1.5 T
+    </button>
+    <button class="chip" type="button" data-t="3">
+      3 T
+    </button>
+    <button class="chip" type="button" data-t="7">
+      7 T
+    </button>
+  </div>
+  <div class="readouts">
+    <div class="readout">
+      <span>Field</span>
+      <strong class="b0"></strong>
+    </div>
+    <div class="readout">
+      <span>Extra spins along B₀</span>
+      <strong class="ppm"></strong>
+    </div>
+    <div class="readout">
+      <span>Extra spins in 1 mL of water</span>
+      <strong class="ml"></strong>
+    </div>
+  </div>
+  {caption && <figcaption class="fig-caption">{caption}</figcaption>}
+</figure>
+
+<script>
+  import { animate, fitCanvas, token } from "../scripts/animate";
+
+  // Physical constants, SI.
+  const GAMMA = 2.675e8; // rad/s/T, hydrogen
+  const HBAR = 1.0546e-34;
+  const KB = 1.381e-23;
+  const BODY = 310; // K
+  const PROTONS_PER_ML = 6.7e22; // two per water molecule
+  const COLS = 10;
+  const ROWS = 6;
+  const BUILD_UP = 0.9; // s, how fast the lean follows the field on screen
+
+  /** Fraction of spins in excess along B0: gamma hbar B0 / 2 k T. */
+  const excess = (b0: number) => (GAMMA * HBAR * b0) / (2 * KB * BODY);
+
+  for (const fig of document.querySelectorAll<HTMLElement>(".magnetisation")) {
+    const canvas = fig.querySelector("canvas")!;
+    const slider = fig.querySelector<HTMLInputElement>("input")!;
+    const chips = [...fig.querySelectorAll<HTMLButtonElement>(".chip")];
+    const spins = Array.from({ length: COLS * ROWS }, () => ({
+      a: Math.random() * Math.PI * 2, // own direction with no field
+      w: 0.6 + Math.random() * 0.4, // how much this one leans
+      f: 0.6 + Math.random() * 1.4, // jiggle rate
+      p: Math.random() * Math.PI * 2,
+    }));
+    let lean = 0; // shown lean, 0..0.95, eases towards the target
+    let t = 0;
+
+    // Proportional to B0, like the real excess, but about 100,000 times larger.
+    const target = () => (Number(slider.value) / 7) * 0.95;
+
+    const draw = () => {
+      const ctx = view.ctx;
+      const w = view.width();
+      const h = view.height();
+      const accent = token(fig, "--accent");
+      const faint = token(fig, "--faint");
+      ctx.clearRect(0, 0, w, h);
+      ctx.lineCap = "round";
+
+      const gridW = w * 0.72;
+      const cell = Math.min(gridW / COLS, (h - 20) / ROWS);
+      const ox = (gridW - cell * COLS) / 2;
+      const oy = (h - cell * ROWS) / 2;
+      const r = cell * 0.36;
+      let sum = 0;
+
+      spins.forEach((s, i) => {
+        const jiggle = 0.25 * Math.sin(t * s.f + s.p);
+        // Lean from the spin's own direction towards "up" (-pi/2).
+        let d = -Math.PI / 2 - s.a;
+        d = Math.atan2(Math.sin(d), Math.cos(d));
+        const ang = s.a + d * lean * s.w + jiggle * (1 - lean * 0.5);
+        sum += -Math.sin(ang);
+        const cx = ox + ((i % COLS) + 0.5) * cell;
+        const cy = oy + (Math.floor(i / COLS) + 0.5) * cell;
+        const dx = Math.cos(ang) * r;
+        const dy = Math.sin(ang) * r;
+        ctx.strokeStyle = accent;
+        ctx.fillStyle = accent;
+        ctx.globalAlpha = 0.85;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(cx - dx, cy - dy);
+        ctx.lineTo(cx + dx, cy + dy);
+        ctx.stroke();
+        ctx.beginPath(); // arrowhead
+        const hx = cx + dx;
+        const hy = cy + dy;
+        ctx.moveTo(hx, hy);
+        ctx.lineTo(hx - Math.cos(ang - 0.5) * 7, hy - Math.sin(ang - 0.5) * 7);
+        ctx.lineTo(hx - Math.cos(ang + 0.5) * 7, hy - Math.sin(ang + 0.5) * 7);
+        ctx.fill();
+      });
+      ctx.globalAlpha = 1;
+
+      // The net magnetisation: the average of the moments' upward parts.
+      const m = Math.max(0, sum / spins.length);
+      const mx = w * 0.86;
+      const base = oy + cell * ROWS;
+      const full = cell * ROWS - 18;
+      ctx.strokeStyle = faint;
+      ctx.lineWidth = 1;
+      ctx.setLineDash([3, 4]);
+      ctx.beginPath();
+      ctx.moveTo(mx, base);
+      ctx.lineTo(mx, base - full);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      const top = base - full * m;
+      ctx.strokeStyle = accent;
+      ctx.fillStyle = accent;
+      ctx.lineWidth = 5;
+      if (m > 0.02) {
+        ctx.beginPath();
+        ctx.moveTo(mx, base);
+        ctx.lineTo(mx, top + 6);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(mx, top - 4);
+        ctx.lineTo(mx - 8, top + 10);
+        ctx.lineTo(mx + 8, top + 10);
+        ctx.fill();
+      }
+      ctx.font = "600 13px ui-sans-serif, system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("M", mx, base + 16);
+      ctx.fillStyle = faint;
+      ctx.font = "12px ui-sans-serif, system-ui, sans-serif";
+      ctx.fillText(
+        m > 0.02 ? (w < 520 ? "net" : "net magnetisation") : "M = 0",
+        mx,
+        base - full - 6,
+      );
+      ctx.textAlign = "start";
+    };
+
+    const view = fitCanvas(
+      canvas,
+      (w) => (w < 520 ? 0.85 : 0.5),
+      () => draw(),
+    );
+
+    const show = () => {
+      const b0 = Number(slider.value);
+      const e = excess(b0);
+      fig.querySelector(".b0")!.textContent = b0 ? `${b0} T` : "off";
+      fig.querySelector(".ppm")!.textContent = b0 ? `${(e * 1e6).toFixed(1)} per million` : "none";
+      const n = e * PROTONS_PER_ML;
+      const k = Math.floor(Math.log10(n));
+      const sup = [...String(k)].map((d) => "⁰¹²³⁴⁵⁶⁷⁸⁹"[Number(d)]).join("");
+      fig.querySelector(".ml")!.textContent = b0
+        ? `${(n / 10 ** k).toFixed(1)} × 10${sup}`
+        : "none";
+      chips.forEach((c) => c.setAttribute("aria-pressed", String(Number(c.dataset.t) === b0)));
+    };
+
+    const live = animate(fig, (dt) => {
+      t += dt;
+      lean += (target() - lean) * (1 - Math.exp(-dt / BUILD_UP));
+      draw();
+    });
+
+    const changed = () => {
+      show();
+      if (!live) {
+        lean = target();
+        draw();
+      }
+    };
+    slider.addEventListener("input", changed);
+    chips.forEach((c) =>
+      c.addEventListener("click", () => {
+        slider.value = c.dataset.t!;
+        changed();
+      }),
+    );
+    changed();
+  }
+</script>

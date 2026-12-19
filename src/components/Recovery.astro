@@ -1,147 +1,272 @@
 ---
 /**
- * Longitudinal recovery, Mz(t) = M0 (1 - exp(-t / T1)), drawn as an SVG
- * curve. A slider sets T1; dashed marks show t = T1, 2 T1, 3 T1 on the time
- * axis, which stays fixed at 0 to 5 s so curves can be compared.
- *
- * Usage in an .mdx page:
- *   import Recovery from "../../../components/Recovery.astro";
- *   <Recovery caption="..." />
+ * T1 recovery in four tissues, Mz(t) = 1 - exp(-t / T1), after the
+ * magnetisation has been set to zero. Move the time cursor (or press Play)
+ * and the squares below show each tissue's grey level if it were imaged at
+ * that moment: early on fat is bright and fluid dark, the basis of a
+ * T1-weighted image; much later everything has recovered and the contrast
+ * is gone. T1 values are typical, rounded, from the literature.
  */
 interface Props {
   caption?: string;
-  /** Initial T1, in milliseconds. */
-  t1?: number;
 }
 
-const { caption, t1 = 800 } = Astro.props;
+const { caption } = Astro.props;
+
+const W = 640;
+const H = 250;
+const L = 44;
+const R = 610;
+const T = 34;
+const B = 220;
+const T_MAX = 5000; // ms
+const tissues = [
+  { name: "Fat", key: "fat", t1: { "1.5": 260, "3": 370 } },
+  { name: "White matter", key: "wm", t1: { "1.5": 700, "3": 830 } },
+  { name: "Grey matter", key: "gm", t1: { "1.5": 1100, "3": 1330 } },
+  { name: "CSF", key: "csf", t1: { "1.5": 4000, "3": 4200 } },
+];
 ---
 
-<figure class="recovery" data-t1={t1}>
-  <svg viewBox="0 0 360 200" role="img" aria-label="Recovery of the longitudinal magnetisation">
-    <line class="axis" x1="40" y1="170" x2="350" y2="170"></line>
-    <line class="axis" x1="40" y1="170" x2="40" y2="15"></line>
-    <line class="plateau" x1="40" y1="30" x2="350" y2="30"></line>
-    <text x="34" y="34" text-anchor="end">
+<figure class="fig wide recovery" data-tissues={JSON.stringify(tissues)}>
+  <svg
+    class="plot"
+    viewBox={`0 0 ${W} ${H}`}
+    role="img"
+    aria-label="T1 recovery curves for four tissues"
+  >
+    <line class="axis" x1={L} y1={B} x2={R} y2={B}></line>
+    <line class="axis" x1={L} y1={B} x2={L} y2={T}></line>
+    <line class="grid" x1={L} y1={T} x2={R} y2={T}></line>
+    <text x={L - 8} y={T + 4} text-anchor="end">
       M₀
     </text>
-    <text x="34" y="174" text-anchor="end">
+    <text x={L - 8} y={B + 4} text-anchor="end">
       0
     </text>
-    <text x="350" y="188" text-anchor="end">
-      5 s
-    </text>
-    <text x="40" y="188" text-anchor="middle">
-      0
-    </text>
-    <g class="marks"></g>
-    <path class="curve" d=""></path>
+    {[0, 1, 2, 3, 4, 5].map((s) => (
+      <text x={L + ((R - L) * s * 1000) / T_MAX} y={B + 18} text-anchor="middle">
+        {s} s
+      </text>
+    ))}
+    {tissues.map((t) => (
+      <path class:list={["curve", t.key]} data-key={t.key} />
+    ))}
+    <g class="cursor">
+      <line x1="0" x2="0" y1="20" y2={B}></line>
+      <rect x="-22" y="2" width="44" height="18" rx="9"></rect>
+      <text class="cursor-t" x="0" y="15" text-anchor="middle"></text>
+    </g>
   </svg>
-  <label>
-    T1 <input type="range" min="200" max="4000" step="100" value={t1} />
-    <output></output>
-  </label>
-  {caption && <figcaption>{caption}</figcaption>}
+  <div class="fig-controls">
+    <label>
+      Time <input type="range" min="0" max={T_MAX} step="10" value="500" />
+    </label>
+    <button class="chip play" type="button">
+      ▶ Play
+    </button>
+    <span class="sep"></span>
+    <button class="chip field" type="button" data-b="1.5" aria-pressed="true">
+      1.5 T
+    </button>
+    <button class="chip field" type="button" data-b="3" aria-pressed="false">
+      3 T
+    </button>
+  </div>
+  <div class="tiles">
+    {tissues.map((t) => (
+      <div class="tile" data-key={t.key}>
+        <span class:list={["swatch-dot", t.key]} />
+        <div class="square" />
+        <span class="name">{t.name}</span>
+        <span class="val" />
+        <span class="t1" />
+      </div>
+    ))}
+  </div>
+  <p class="tiles-note">How each tissue would look if imaged now</p>
+  {caption && <figcaption class="fig-caption">{caption}</figcaption>}
 </figure>
 
 <style>
-  .recovery {
-    margin-block: 1.5rem;
-    padding: 1rem;
-    border: 1px solid var(--line);
-    border-radius: 0.5rem;
-    text-align: center;
-  }
-  svg {
-    display: block;
-    width: 100%;
-    max-width: 420px;
-    margin-inline: auto;
-  }
   .axis {
     stroke: var(--faint);
-    stroke-width: 1;
   }
-  .plateau {
+  .grid {
     stroke: var(--line);
-    stroke-dasharray: 3 3;
+    stroke-dasharray: 3 4;
   }
-  svg :global(.mark) {
-    stroke: var(--line);
-    stroke-dasharray: 2 3;
-  }
-  svg :global(text) {
+  text {
     fill: var(--muted);
-    font-size: 11px;
+    font-size: 12px;
+    font-family: var(--font);
   }
   .curve {
     fill: none;
-    stroke: var(--accent);
     stroke-width: 2.5;
   }
-  label {
-    display: flex;
-    gap: 0.75rem;
-    align-items: center;
-    justify-content: center;
-    font-size: 0.875rem;
+  .fat {
+    --c: var(--warm);
   }
-  output {
-    min-width: 9em;
-    text-align: left;
+  .wm {
+    --c: var(--accent);
+  }
+  .gm {
+    --c: var(--good);
+  }
+  .csf {
+    --c: var(--muted);
+  }
+  .curve {
+    stroke: var(--c);
+  }
+  .cursor line {
+    stroke: var(--fg);
+    stroke-width: 1.2;
+  }
+  .cursor rect {
+    fill: var(--fg);
+  }
+  .cursor-t {
+    fill: var(--bg);
+    font-weight: 700;
+    font-size: 11px;
+  }
+  .sep {
+    flex: 1;
+  }
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.75rem;
+    margin-top: 1.25rem;
+  }
+  .tile {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.15rem 0.5rem;
+    align-items: center;
+    font-size: 0.85rem;
+  }
+  .square {
+    grid-column: 1 / -1;
+    aspect-ratio: 2 / 1;
+    border-radius: 10px;
+    background: rgb(var(--g) var(--g) var(--g));
+    border: 1px solid var(--line);
+    margin-bottom: 0.35rem;
+  }
+  .swatch-dot {
+    width: 0.6rem;
+    height: 0.6rem;
+    border-radius: 50%;
+    background: var(--c);
+  }
+  .name {
+    font-weight: 600;
+  }
+  .t1 {
+    grid-column: 1 / -1;
+    color: var(--faint);
+    font-size: 0.78rem;
+  }
+  .val {
+    grid-column: 1 / -1;
+    color: var(--muted);
     font-variant-numeric: tabular-nums;
   }
-  figcaption {
-    margin-top: 0.5rem;
-    color: var(--muted);
-    font-size: 0.875rem;
+  .tiles-note {
+    margin-top: 0.4rem;
+    font-size: 0.8rem;
+    color: var(--faint);
+  }
+  @media (max-width: 560px) {
+    .tiles {
+      grid-template-columns: repeat(2, 1fr);
+    }
   }
 </style>
 
 <script>
-  const NS = "http://www.w3.org/2000/svg";
-  const X0 = 40;
-  const X1 = 350;
-  const Y0 = 170;
-  const Y1 = 30;
-  const T_MAX = 5000; // ms across the time axis
+  import { animate } from "../scripts/animate";
 
-  const x = (t: number) => X0 + ((X1 - X0) * t) / T_MAX;
-  const y = (m: number) => Y0 - (Y0 - Y1) * m;
+  const L = 44;
+  const R = 610;
+  const T = 34;
+  const B = 220;
+  const T_MAX = 5000;
+  const x = (ms: number) => L + ((R - L) * ms) / T_MAX;
+  const y = (m: number) => B - (B - T) * m;
+
+  type Tissue = { name: string; key: string; t1: Record<string, number> };
 
   for (const fig of document.querySelectorAll<HTMLElement>(".recovery")) {
-    const slider = fig.querySelector("input")!;
-    const out = fig.querySelector("output")!;
-    const curve = fig.querySelector<SVGPathElement>(".curve")!;
-    const marks = fig.querySelector<SVGGElement>(".marks")!;
+    const tissues: Tissue[] = JSON.parse(fig.dataset.tissues!);
+    const slider = fig.querySelector<HTMLInputElement>("input")!;
+    const play = fig.querySelector<HTMLButtonElement>(".play")!;
+    const fields = [...fig.querySelectorAll<HTMLButtonElement>(".field")];
+    const cursor = fig.querySelector<SVGGElement>(".cursor")!;
+    let field = "1.5";
+    let playing = false;
 
-    const draw = () => {
-      const t1 = Number(slider.value);
-      let d = "";
-      for (let i = 0; i <= 200; i++) {
-        const t = (T_MAX * i) / 200;
-        d += `${i ? "L" : "M"}${x(t).toFixed(1)},${y(1 - Math.exp(-t / t1)).toFixed(1)}`;
+    const curves = () => {
+      for (const t of tissues) {
+        const t1 = t.t1[field];
+        let d = "";
+        for (let i = 0; i <= 160; i++) {
+          const ms = (T_MAX * i) / 160;
+          d += `${i ? "L" : "M"}${x(ms).toFixed(1)},${y(1 - Math.exp(-ms / t1)).toFixed(1)}`;
+        }
+        fig.querySelector(`path[data-key=${t.key}]`)!.setAttribute("d", d);
+        fig.querySelector(`.tile[data-key=${t.key}] .t1`)!.textContent =
+          `T1 ${(t1 / 1000).toFixed(2)} s`;
       }
-      curve.setAttribute("d", d);
-      marks.replaceChildren();
-      for (let k = 1; k <= 3 && k * t1 <= T_MAX; k++) {
-        const line = document.createElementNS(NS, "line");
-        const m = 1 - Math.exp(-k);
-        line.setAttribute("class", "mark");
-        line.setAttribute("x1", String(x(k * t1)));
-        line.setAttribute("x2", String(x(k * t1)));
-        line.setAttribute("y1", String(Y0));
-        line.setAttribute("y2", String(y(m)));
-        const label = document.createElementNS(NS, "text");
-        label.setAttribute("x", String(x(k * t1) + 5));
-        label.setAttribute("y", String(y(m) + 14));
-        label.textContent = `${Math.round(m * 100)} %`;
-        marks.append(line, label);
-      }
-      out.textContent = `${(t1 / 1000).toFixed(1)} s`;
     };
 
-    slider.addEventListener("input", draw);
-    draw();
+    const at = () => {
+      const ms = Number(slider.value);
+      cursor.setAttribute("transform", `translate(${x(ms)} 0)`);
+      fig.querySelector(".cursor-t")!.textContent = `${(ms / 1000).toFixed(1)} s`;
+      for (const t of tissues) {
+        const m = 1 - Math.exp(-ms / t.t1[field]);
+        const tile = fig.querySelector<HTMLElement>(`.tile[data-key=${t.key}]`)!;
+        tile.style.setProperty("--g", String(Math.round(12 + 236 * m)));
+        tile.querySelector(".val")!.textContent = `${Math.round(m * 100)} % of M₀`;
+      }
+    };
+
+    const live = animate(fig, (dt) => {
+      if (!playing) return;
+      let ms = Number(slider.value) + dt * 1000;
+      if (ms >= T_MAX) {
+        ms = T_MAX;
+        playing = false;
+        play.textContent = "▶ Play";
+      }
+      slider.value = String(ms);
+      at();
+    });
+    if (!live) play.hidden = true;
+
+    play.addEventListener("click", () => {
+      playing = !playing;
+      if (playing && Number(slider.value) >= T_MAX) slider.value = "0";
+      play.textContent = playing ? "❚❚ Pause" : "▶ Play";
+    });
+    slider.addEventListener("input", () => {
+      playing = false;
+      play.textContent = "▶ Play";
+      at();
+    });
+    fields.forEach((b) =>
+      b.addEventListener("click", () => {
+        field = b.dataset.b!;
+        fields.forEach((o) => o.setAttribute("aria-pressed", String(o === b)));
+        curves();
+        at();
+      }),
+    );
+    curves();
+    at();
   }
 </script>

@@ -30,6 +30,11 @@ under the owner's personal site (`titouanlegourrierec/titouanlegourrierec.github
 - A chapter is one MDX file in `src/content/chapters/`; its front matter
   is checked by `src/content.config.ts`. Its `brief` is what a reader must
   remember, shown first: keep it to 3 to 5 short sentences.
+- Chapter 1 sets the pattern, so a reader sees what matters without reading
+  everything: under each `##` heading, a `<Takeaway>` with the one sentence
+  to remember; short prose; a figure where one helps; specifics (tables,
+  side topics) folded in `<Deeper title="...">`; and at the end, one
+  `<Quiz>` per question (its options are plain text: no maths in them).
 - Chapters may follow a textbook's outline, but the prose and figures are
   original: never copy a book's text, tables or figures. Credit the source
   under "Further reading".

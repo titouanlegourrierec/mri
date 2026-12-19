@@ -140,6 +140,14 @@ canvas {
   font-variant-numeric: tabular-nums;
 }
 
+/* On a phone, a wide table scrolls sideways instead of widening the page. */
+@media (max-width: 640px) {
+  .prose table {
+    display: block;
+    overflow-x: auto;
+  }
+}
+
 .prose th {
   text-align: left;
   font-weight: 600;

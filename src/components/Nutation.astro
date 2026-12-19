@@ -1,0 +1,335 @@
+---
+/**
+ * What an RF pulse does to the magnetisation, on a unit sphere. During the
+ * pulse, M turns about the effective field of the rotating frame,
+ * (omega1, 0, delta): B1 along x plus whatever is left of B0 when the
+ * pulse is off resonance by delta. Seen from the lab, the whole picture
+ * also turns about B0 at the pulse's frequency, so the tip of M draws a
+ * spiral; seen from the frame turning with the pulse, it draws an arc.
+ *
+ * A faint cloud of individual spins, spread on a cone about M, receives the
+ * same rotations: after a 90° pulse their transverse parts point the same
+ * way, which is what "phase coherence" means. No relaxation is modelled.
+ * Shown in slow motion: a real 1 ms pulse at 64 MHz spans some 64,000 turns.
+ */
+interface Props {
+  caption?: string;
+}
+
+const { caption } = Astro.props;
+---
+
+<figure class="fig wide nutation">
+  <canvas
+    role="img"
+    aria-label="The magnetisation tipped by an RF pulse, seen from the lab or from the rotating frame"
+  ></canvas>
+  <div class="fig-controls">
+    <button class="chip go" type="button">
+      Send pulse
+    </button>
+    <button class="chip frame" type="button" data-f="lab" aria-pressed="true">
+      Lab frame
+    </button>
+    <button class="chip frame" type="button" data-f="rot" aria-pressed="false">
+      Rotating frame
+    </button>
+    <button class="chip reset" type="button">
+      Reset
+    </button>
+  </div>
+  <div class="fig-controls">
+    <label>
+      Pulse frequency minus Larmor
+      <input type="range" min="-1000" max="1000" step="25" value="0" />
+    </label>
+    <output class="off">0 Hz</output>
+    <button class="chip zero" type="button">
+      On resonance
+    </button>
+  </div>
+  <div class="readouts">
+    <div class="readout">
+      <span>Tipped away from B₀ by</span>
+      <strong class="tip"></strong>
+    </div>
+    <div class="readout">
+      <span>Transverse part (Mxy)</span>
+      <strong class="mxy"></strong>
+    </div>
+  </div>
+  {caption && <figcaption class="fig-caption">{caption}</figcaption>}
+</figure>
+
+<style>
+  .go {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--bg);
+    font-weight: 600;
+  }
+  .go:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+</style>
+
+<script>
+  import { animate, fitCanvas, token } from "../scripts/animate";
+
+  type V = [number, number, number];
+
+  const PULSE = 1.8; // screen seconds for the pulse; on resonance it tips 90°
+  const W1 = Math.PI / 2 / PULSE; // nutation rate, radians per screen second
+  const REAL_W1 = 250; // Hz: the real pulse is a 90° in 1 ms
+  const CARRIER = 4.5; // turns per screen second, in the lab frame
+  const AZ = (35 * Math.PI) / 180;
+  const EL = (18 * Math.PI) / 180;
+  const CONE = (32 * Math.PI) / 180; // spread of the spin cloud
+
+  /** Rotates v about the unit axis n by angle a (Rodrigues). */
+  const rotate = (v: V, n: V, a: number): V => {
+    const c = Math.cos(a);
+    const s = Math.sin(a);
+    const d = (v[0] * n[0] + v[1] * n[1] + v[2] * n[2]) * (1 - c);
+    return [
+      v[0] * c + (n[1] * v[2] - n[2] * v[1]) * s + n[0] * d,
+      v[1] * c + (n[2] * v[0] - n[0] * v[2]) * s + n[1] * d,
+      v[2] * c + (n[0] * v[1] - n[1] * v[0]) * s + n[2] * d,
+    ];
+  };
+
+  for (const fig of document.querySelectorAll<HTMLElement>(".nutation")) {
+    const canvas = fig.querySelector("canvas")!;
+    const slider = fig.querySelector<HTMLInputElement>("input")!;
+    const go = fig.querySelector<HTMLButtonElement>(".go")!;
+    const frames = [...fig.querySelectorAll<HTMLButtonElement>(".frame")];
+    let lab = true;
+    let m: V = [0, 0, 1];
+    let spins: V[] = [];
+    let phase = 0; // the pulse's carrier: the angle between the two frames
+    let left = 0; // screen seconds of pulse still to run
+    const trail: [V, number][] = []; // M in the rotating frame, and the carrier's phase
+
+    const reset = () => {
+      m = [0, 0, 1];
+      spins = Array.from({ length: 14 }, (_, i) => {
+        const a = (i / 14) * 2 * Math.PI + 0.3;
+        return [Math.sin(CONE) * Math.cos(a), Math.sin(CONE) * Math.sin(a), Math.cos(CONE)];
+      });
+      left = 0;
+      trail.length = 0;
+    };
+
+    const offset = () => (Number(slider.value) / REAL_W1) * W1; // delta, screen units
+
+    const step = (dt: number) => {
+      const delta = offset();
+      const pulsing = left > 0;
+      if (pulsing) {
+        const t = Math.min(dt, left);
+        const weff = Math.hypot(W1, delta);
+        const n: V = [W1 / weff, 0, delta / weff];
+        // Right-handed rotation about the effective field, with the sign
+        // that tips M from z towards y, as in the book's convention.
+        m = rotate(m, n, -weff * t);
+        spins = spins.map((s) => rotate(s, n, -weff * t));
+        left -= t;
+        if (left <= 0) go.disabled = false;
+      } else if (delta) {
+        // Off resonance, M keeps turning in the rotating frame.
+        m = rotate(m, [0, 0, 1], -delta * dt);
+        spins = spins.map((s) => rotate(s, [0, 0, 1], -delta * dt));
+      }
+      phase += 2 * Math.PI * CARRIER * dt;
+      // The trail records the pulse only, so that it stays readable after.
+      if (pulsing) trail.push([m, phase]);
+    };
+
+    /** The vector as drawn: turned by the carrier in the lab frame. */
+    const shown = (v: V, p = phase): V => (lab ? rotate(v, [0, 0, 1], -p) : v);
+
+    const draw = () => {
+      const ctx = view.ctx;
+      const W = view.width();
+      const H = view.height();
+      const R = Math.min(W * 0.36, H * 0.4);
+      const cx = W / 2;
+      const cy = H * 0.52;
+      const P = (v: V): [number, number] => {
+        const u = -v[0] * Math.sin(AZ) + v[1] * Math.cos(AZ);
+        const d = v[0] * Math.cos(AZ) + v[1] * Math.sin(AZ);
+        return [cx + R * u, cy - R * (v[2] * Math.cos(EL) - d * Math.sin(EL))];
+      };
+      const depth = (v: V) => v[0] * Math.cos(AZ) + v[1] * Math.sin(AZ);
+      const accent = token(fig, "--accent");
+      const faint = token(fig, "--faint");
+      const line = token(fig, "--line");
+      const fg = token(fig, "--fg");
+      const warm = token(fig, "--warm");
+      ctx.clearRect(0, 0, W, H);
+      ctx.lineCap = "round";
+      ctx.font = "12px ui-sans-serif, system-ui, sans-serif";
+
+      // The sphere's outline and its equator, the back half dashed.
+      ctx.strokeStyle = line;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, 0, Math.PI * 2);
+      ctx.stroke();
+      for (const back of [true, false]) {
+        ctx.setLineDash(back ? [3, 5] : []);
+        ctx.beginPath();
+        let pen = false;
+        for (let i = 0; i <= 120; i++) {
+          const a = (i / 120) * 2 * Math.PI;
+          const v: V = [Math.cos(a), Math.sin(a), 0];
+          if (depth(v) < 0 === back) {
+            const [x, y] = P(v);
+            if (pen) ctx.lineTo(x, y);
+            else ctx.moveTo(x, y);
+            pen = true;
+          } else pen = false;
+        }
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+
+      // Axes: x and y of the frame drawn (they turn in the lab frame only
+      // in the sense that the pulse's B1 does), and z along B0.
+      ctx.strokeStyle = faint;
+      ctx.fillStyle = faint;
+      const axes: [V, string][] = [
+        [[1.25, 0, 0], "x"],
+        [[0, 1.25, 0], "y"],
+        [[0, 0, 1.3], "z, B₀"],
+      ];
+      for (const [v, name] of axes) {
+        const [x0, y0] = P([0, 0, 0]);
+        const [x, y] = P(v);
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.lineTo(x, y);
+        ctx.stroke();
+        ctx.fillText(name, x + 5, y - 3);
+      }
+
+      // B1, along x of the rotating frame, while the pulse is on.
+      if (left > 0) {
+        const b = shown([0.95, 0, 0]);
+        const [x0, y0] = P([0, 0, 0]);
+        const [x, y] = P(b);
+        ctx.strokeStyle = warm;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.lineTo(x, y);
+        ctx.stroke();
+        ctx.fillStyle = warm;
+        ctx.fillText("B₁", x - 18, y + 14);
+      }
+
+      // The spins: thin lines, under M.
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 1.2;
+      ctx.globalAlpha = 0.3;
+      for (const s of spins) {
+        const [x0, y0] = P([0, 0, 0]);
+        const [x, y] = P(shown(s));
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.lineTo(x, y);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+
+      // The trail of M's tip, fading with age.
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 2;
+      for (let i = 1; i < trail.length; i++) {
+        ctx.globalAlpha = 0.15 + 0.6 * (i / trail.length);
+        const [x0, y0] = P(shown(...trail[i - 1]));
+        const [x1, y1] = P(shown(...trail[i]));
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.lineTo(x1, y1);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+
+      // M.
+      const [ox, oy] = P([0, 0, 0]);
+      const [tx, ty] = P(shown(m));
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(ox, oy);
+      ctx.lineTo(tx, ty);
+      ctx.stroke();
+      ctx.fillStyle = accent;
+      ctx.beginPath();
+      ctx.arc(tx, ty, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.font = "600 13px ui-sans-serif, system-ui, sans-serif";
+      ctx.fillText("M", tx + 9, ty - 7);
+      ctx.fillStyle = fg;
+      ctx.beginPath();
+      ctx.arc(ox, oy, 3, 0, Math.PI * 2);
+      ctx.fill();
+
+      const tip = (Math.acos(Math.max(-1, Math.min(1, m[2]))) * 180) / Math.PI;
+      fig.querySelector(".tip")!.textContent = `${Math.round(tip)}°`;
+      fig.querySelector(".mxy")!.textContent = `${Math.round(Math.hypot(m[0], m[1]) * 100)} %`;
+    };
+
+    const view = fitCanvas(
+      canvas,
+      (w) => (w < 520 ? 0.95 : 0.6),
+      () => draw(),
+    );
+
+    const live = animate(fig, (dt) => {
+      // Small steps, so that the spiral's trail is smooth.
+      const n = Math.ceil(dt * 240);
+      for (let i = 0; i < n; i++) step(dt / n);
+      draw();
+    });
+
+    const showOffset = () => {
+      const hz = Number(slider.value);
+      fig.querySelector(".off")!.textContent =
+        `${hz > 0 ? "+" : hz < 0 ? "−" : ""}${Math.abs(hz)} Hz`;
+    };
+
+    go.addEventListener("click", () => {
+      if (left > 0) return;
+      left = PULSE;
+      trail.length = 0;
+      if (live) go.disabled = true;
+      else {
+        // A still: run the whole pulse at once and show where it ended.
+        for (let i = 0; i < PULSE * 240; i++) step(1 / 240);
+        draw();
+      }
+    });
+    frames.forEach((b) =>
+      b.addEventListener("click", () => {
+        lab = b.dataset.f === "lab";
+        frames.forEach((o) => o.setAttribute("aria-pressed", String(o === b)));
+        draw();
+      }),
+    );
+    fig.querySelector(".reset")!.addEventListener("click", () => {
+      reset();
+      go.disabled = false;
+      draw();
+    });
+    fig.querySelector(".zero")!.addEventListener("click", () => {
+      slider.value = "0";
+      showOffset();
+    });
+    slider.addEventListener("input", showOffset);
+    reset();
+    showOffset();
+    draw();
+  }
+</script>

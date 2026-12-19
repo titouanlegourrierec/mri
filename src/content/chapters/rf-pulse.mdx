@@ -1,0 +1,250 @@
+---
+title: The RF pulse
+description: How a weak, brief radio pulse tips the magnetisation, why it has to be at the right frequency, and what sets the angle it tips it by.
+order: 2
+minutes: 10
+brief:
+  - The magnetisation along B0 gives no signal; an RF pulse tips it into the transverse plane, where it does.
+  - The pulse only works at resonance, when it oscillates at the Larmor frequency.
+  - Its field B1 is about 100,000 times weaker than B0, so in the lab M spirals down; seen from a frame turning with the pulse, it simply tips.
+  - The flip angle is γB1τ, set by the pulse's strength and duration. 90° gives the most signal; 180° turns M upside down.
+  - The pulse also brings the spins into step, which is what the transverse magnetisation is.
+---
+
+import Deeper from "../../components/Deeper.astro";
+import FlipAngle from "../../components/FlipAngle.astro";
+import Nutation from "../../components/Nutation.astro";
+import Quiz from "../../components/Quiz.astro";
+import Takeaway from "../../components/Takeaway.astro";
+
+The [first chapter](../basic-principles/) ended with a magnetisation $M_0$ lying along the
+field, and a radio pulse that tips it over so that it can be heard. This chapter looks at that
+pulse closely: what it has to be like to work at all, how it moves the magnetisation, and how the
+scanner chooses by how much.
+
+## Why tip it at all
+
+<Takeaway>
+  A coil only picks up a magnetisation that changes. At rest, $M$ points along $B_0$ and does not
+  move, so it gives no signal: it has to be tipped first.
+</Takeaway>
+
+A receive coil works by induction: a voltage appears in it only when the magnetic flux through it
+changes. The magnetisation at rest is constant. Each spin does precess about $B_0$, but at a
+random point on its cone, so their transverse parts cancel and only the sum along $z$ is left,
+which stands still.
+
+Tipping $M$ away from $z$ gives it a transverse part, $M_{xy}$, that turns at the Larmor frequency
+and sweeps past the coil millions of times a second. That is the signal. The tool that tips it is
+a short burst of radio waves, the **RF pulse**, whose magnetic field is written $B_1$.
+
+## Resonance: the right frequency
+
+<Takeaway>
+  $B_1$ must oscillate at the Larmor frequency. A typical pulse just a kilohertz off, out of 64 MHz,
+  leaves the magnetisation barely tipped.
+</Takeaway>
+
+Pushing a swing works only if you push in time with it; push at another rhythm and your efforts
+cancel out over a few swings. The spins are the same. $B_1$ is tiny, and it can only add up its
+effect if it keeps the same orientation relative to the precessing magnetisation, turn after turn.
+That happens when it oscillates at exactly the frequency the spins precess at: this is the
+**resonance** of magnetic resonance.
+
+Send a pulse below, first on resonance, then with its frequency moved off by a few hundred hertz.
+
+<Nutation caption="A 1 ms pulse that tips the magnetisation by 90° on resonance. The faint lines are individual spins: the pulse turns them all together. Shown in slow motion: a real 1 ms pulse at 64 MHz spans some 64,000 turns of the spiral, not a handful. Relaxation is left out." />
+
+Off resonance, $M$ circles an axis tilted towards $z$ and never gets far from it. This selectivity
+is not a nuisance but a tool: in a later chapter, a gradient makes the Larmor frequency depend on
+position, and a pulse with a narrow band of frequencies then tips only the spins in one slice.
+
+<Deeper title="Why off resonance does not work, in the rotating frame">
+
+In a frame turning about $z$ at the pulse's frequency $\omega$, $B_1$ stands still along $x$, and
+the spins see $B_0$ reduced to what is left of it, $(\omega_0 - \omega)/\gamma$. The magnetisation
+then precesses about the **effective field**
+
+$$
+\mathbf{B}_\text{eff} = \left(B_1,\ 0,\ \frac{\omega_0 - \omega}{\gamma}\right).
+$$
+
+On resonance the $z$ part vanishes and $M$ turns about $B_1$ alone, down into the transverse plane.
+Off resonance by much more than $\gamma B_1$, the effective field points almost along $z$, and $M$,
+which starts along $z$, stays close to it. With $B_1 \approx 6$ µT, $\gamma B_1 / 2\pi$ is 250 Hz: that
+is the scale of "off" in the figure.
+
+</Deeper>
+
+## Two fields, two motions
+
+<Takeaway>
+  During the pulse, $M$ precesses fast about $B_0$ and slowly about $B_1$ at once: in the lab, its
+  tip spirals down, a motion called nutation. In a frame that turns with the pulse, it simply tips
+  over.
+</Takeaway>
+
+Any magnetic field makes the magnetisation precess about it, at a rate set by the Larmor equation.
+So $B_1$ makes $M$ precess about $B_1$, at
+
+$$
+\omega_1 = \gamma B_1 .
+$$
+
+$B_1$ is very weak: typically 10 to 20 µT, against 1.5 or 3 T for $B_0$. The tipping is therefore
+about 100,000 times slower than the precession about $B_0$, and the two together trace a tight
+spiral from the pole down to the equator, the **nutation** shown in the lab frame above.
+
+Switch the figure to the **rotating frame**, which turns about $B_0$ at the pulse's frequency, as
+if you stood on a merry-go-round rather than watched it from outside. The fast precession
+disappears, $B_1$ stands still along $x$, and the tip of $M$ follows a plain arc from $z$ down to
+$y$. Every description of a pulse sequence uses this frame, and so do the rest of these chapters.
+
+## The flip angle
+
+<Takeaway>
+  The angle a pulse tips $M$ by is $\theta = \gamma B_1 \tau$: its strength times its duration.
+  Twice as long or twice as strong gives twice the angle, but twice as strong costs four times the
+  power.
+</Takeaway>
+
+$M$ turns about $B_1$ at $\omega_1 = \gamma B_1$ for as long as the pulse lasts, $\tau$. The angle it
+covers, the **flip angle**, is
+
+$$
+\theta = \omega_1 \tau = \gamma B_1 \tau .
+$$
+
+For hydrogen, $\gamma / 2\pi$ is 42.58 Hz per microtesla: a 10 µT pulse makes 426 turns a second
+about $B_1$, so it needs 0.59 ms to tip $M$ by a quarter turn, 90°. Try it below.
+
+<FlipAngle caption="Real values: the same angle comes from a strong, short pulse or a weak, long one. The energy the pulse deposits grows with the square of its strength, so for a given angle the longer, weaker pulse heats the patient less." />
+
+The energy a pulse deposits in the patient grows as $B_1^2 \tau$. That is why the scanner limits
+the **specific absorption rate** (SAR), the power absorbed per kilogram, and why sequences full of
+strong pulses are the first to hit that limit, especially at 3 T, where for the same flip angle
+the deposited power is about four times what it is at 1.5 T.
+
+## 90°, 180° and smaller angles
+
+<Takeaway>
+  A 90° pulse lays all of $M$ in the transverse plane: the most signal. A 180° pulse turns it upside
+  down and gives none. Smaller angles leave part of $M$ along $B_0$, ready for the next pulse.
+</Takeaway>
+
+After a pulse of angle $\theta$, the magnetisation splits into
+
+$$
+M_z = M_0 \cos\theta, \qquad M_{xy} = M_0 \sin\theta .
+$$
+
+| Pulse | Along $B_0$, $M_z$ | Transverse, $M_{xy}$: the signal |
+| ----- | ------------------ | -------------------------------- |
+| 30°   | 87 % of $M_0$      | 50 % of $M_0$                    |
+| 90°   | 0                  | 100 % of $M_0$                   |
+| 180°  | −100 % of $M_0$    | 0                                |
+
+The **90° pulse** starts most classic sequences. The **180° pulse** has two uses: inverting the
+magnetisation, the start of inversion-recovery sequences, and refocusing spins that have drifted
+apart, which makes a spin echo; both come in later chapters. **Partial flips**, below 90°, give less
+signal per pulse but leave most of $M_z$ in place, so the next pulse can follow quickly: this is
+how gradient-echo sequences image fast.
+
+<Deeper title="What the pulse does to the spins themselves">
+
+**They come into step.** At rest, the spins are spread around their cones, with random phases.
+The pulse turns all of them about the same axis, together, as the faint lines in the figure show.
+A cone centred on $z$, turned by 90°, becomes a cone centred on $y$: every spin now has its
+transverse part pointing roughly the same way. This shared orientation is called **phase
+coherence**, and the transverse magnetisation is nothing else. Once the pulse stops, it is lost
+little by little: that is the next chapter.
+
+**The populations change.** In the energy picture of chapter 1, the slight excess of spins in the
+low-energy state is what makes $M_z$. A 90° pulse leaves $M_z = 0$: as if the two states were
+equally filled. A 180° pulse makes $M_z = -M_0$: as if the excess had moved to the high-energy
+state. The pulse's photons supply the energy, $\Delta E = \hbar \omega_0$, and only photons of that
+energy, at the Larmor frequency, will do: resonance again. Individual spins are really in
+superpositions of the two states, so this counting picture describes the ensemble, not each spin.
+
+</Deeper>
+
+## Before the scan: calibrating the pulse
+
+<Takeaway>
+  Before imaging, the scanner tunes its pulses to the patient: it finds the exact Larmor frequency,
+  sets the transmit power that gives a true 90°, and sets the receive gain.
+</Takeaway>
+
+Every patient changes the coil's load, and the field in the bore shifts slightly with them. So a
+**prescan** runs first, automatically on modern scanners:
+
+- **Centre frequency.** It finds the frequency at which the patient's water resonates, a few
+  hertz to a few hundred hertz off the nominal value, and tunes the pulses to it.
+- **Transmit gain.** It adjusts the pulse's amplitude until the flip angle is what the sequence
+  asks for. Since the angle grows with $B_1$ and the power with $B_1^2$, the angle grows as the
+  square root of the power.
+- **Receive gain.** It sets the amplification of the received signal, so that the strongest signal
+  fills the range of the digitiser without clipping it.
+
+## Check your understanding
+
+<Quiz
+  question="At 3 T, at what frequency must an RF pulse oscillate to tip hydrogen?"
+  options={["42.6 MHz", "63.9 MHz", "127.7 MHz", "Any radio frequency will do"]}
+  answer={2}
+>
+  It must match the Larmor frequency, 42.58 MHz per tesla, times 3 T. Off resonance, the pulse
+  barely tips the magnetisation.
+</Quiz>
+
+<Quiz
+  question="A pulse tips the magnetisation by 45°. You make it last twice as long, at the same strength. What is the new flip angle?"
+  options={["22.5°", "45°", "90°", "180°"]}
+  answer={2}
+>
+  The flip angle is proportional to the duration: $\theta = \gamma B_1 \tau$.
+</Quiz>
+
+<Quiz
+  question="To turn a 90° pulse into a 180° pulse of the same duration, the transmitted power must be multiplied by"
+  options={["2", "4", "10"]}
+  answer={1}
+>
+  The angle doubles with twice the amplitude $B_1$, and power grows as $B_1^2$: four times the
+  power. Doubling the duration instead would only double the energy.
+</Quiz>
+
+<Quiz
+  question="Right after a 90° pulse, what is true?"
+  options={[
+    "The magnetisation still points along B0",
+    "The magnetisation lies in the transverse plane, the spins in step",
+    "Half of the spins have been flipped against the field for good",
+  ]}
+  answer={1}
+>
+  The pulse turns every spin together, so their transverse parts point the same way and add up.
+</Quiz>
+
+<Quiz
+  question="What share of the magnetisation is transverse after a 30° pulse?"
+  options={["13 %", "30 %", "50 %", "87 %"]}
+  answer={2}
+>
+  $\sin 30° = 0.5$. The other part, $\cos 30° \approx 87$ %, is left along $B_0$.
+</Quiz>
+
+<Quiz
+  question="Seen from a frame turning at the Larmor frequency, what does the magnetisation do during a pulse on resonance?"
+  options={["It spirals down", "It tips over in a simple arc", "It does not move"]}
+  answer={1}
+>
+  The fast precession about $B_0$ disappears in that frame, leaving only the slow turn about $B_1$.
+</Quiz>
+
+## Further reading
+
+- R. H. Hashemi, W. G. Bradley and C. J. Lisanti, _MRI: The Basics_, Lippincott Williams &
+  Wilkins, chapter "Radio Frequency Pulse", which this chapter follows.
+- D. W. McRobbie, E. A. Moore, M. J. Graves and M. R. Prince, _MRI from Picture to Proton_,
+  Cambridge University Press, for the rotating frame and SAR.

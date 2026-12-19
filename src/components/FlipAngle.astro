@@ -1,0 +1,264 @@
+---
+/**
+ * The flip angle of a pulse, theta = gamma B1 tau, from its strength B1 and
+ * its duration tau, with real values: hydrogen's gamma / 2 pi is 42.58 Hz
+ * per microtesla. The vector is drawn in the plane through B0 and the
+ * transverse axis it tips towards; the bars give Mz = cos theta and
+ * Mxy = |sin theta|. The energy readout, proportional to B1^2 tau, compares
+ * the pulse with a 90° pulse of 10 µT, to show that a stronger pulse costs
+ * more heating than a longer one for the same angle.
+ */
+interface Props {
+  caption?: string;
+}
+
+const { caption } = Astro.props;
+const C = 118; // centre of the circle, in viewBox units
+const RAD = 88;
+---
+
+<figure class="fig flipangle">
+  <div class="fa-grid">
+    <svg
+      class="plot dial"
+      viewBox="0 0 240 236"
+      role="img"
+      aria-label="The flip angle of an RF pulse"
+    >
+      <g transform={`translate(${C} ${C + 4})`}>
+        <circle class="ring" r={RAD}></circle>
+        <line class="axis" x1="0" y1={RAD + 14} x2="0" y2={-RAD - 16}></line>
+        <line class="axis" x1={-RAD - 12} y1="0" x2={RAD + 16} y2="0"></line>
+        <text x="6" y={-RAD - 6}>
+          z, B₀
+        </text>
+        <text x={RAD + 4} y="-8">
+          y
+        </text>
+        <path class="arc" />
+        <text class="theta" text-anchor="middle">
+          θ
+        </text>
+        <line class="m" x1="0" y1="0"></line>
+        <circle class="tipdot" r="5"></circle>
+      </g>
+    </svg>
+    <div class="bars">
+      <div class="bar-row">
+        <span>Along B₀ (Mz)</span>
+        <strong class="mz-v"></strong>
+        <div class="track signed">
+          <i class="fill mz"></i>
+        </div>
+        <small>from −M₀ on the left to +M₀ on the right</small>
+      </div>
+      <div class="bar-row">
+        <span>Transverse (Mxy): the signal</span>
+        <strong class="mxy-v"></strong>
+        <div class="track">
+          <i class="fill mxy"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="fig-controls">
+    <label>
+      Strength B₁ <input class="b1" type="range" min="2" max="20" step="0.5" value="10" />
+      <output class="b1-v"></output>
+    </label>
+    <label>
+      Duration <input class="tau" type="range" min="0.05" max="2.5" step="0.001" value="0.587" />
+      <output class="tau-v"></output>
+    </label>
+  </div>
+  <div class="fig-controls">
+    <span class="hint">Adjust the duration to make it</span>
+    <button class="chip to" type="button" data-a="90">
+      90°
+    </button>
+    <button class="chip to" type="button" data-a="180">
+      180°
+    </button>
+  </div>
+  <div class="readouts">
+    <div class="readout">
+      <span>Flip angle</span>
+      <strong class="angle"></strong>
+    </div>
+    <div class="readout">
+      <span>RF energy, vs a 10 µT 90° pulse</span>
+      <strong class="energy"></strong>
+    </div>
+  </div>
+  {caption && <figcaption class="fig-caption">{caption}</figcaption>}
+</figure>
+
+<style>
+  text {
+    fill: var(--muted);
+    font-size: 12px;
+    font-family: var(--font);
+  }
+  .ring {
+    fill: none;
+    stroke: var(--line);
+  }
+  .axis {
+    stroke: var(--faint);
+  }
+  .arc {
+    fill: var(--accent-soft);
+    stroke: var(--accent);
+    stroke-width: 1;
+  }
+  .theta {
+    fill: var(--accent);
+    font-weight: 700;
+  }
+  .m {
+    stroke: var(--accent);
+    stroke-width: 4;
+    stroke-linecap: round;
+  }
+  .tipdot {
+    fill: var(--accent);
+  }
+  .fa-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 15rem) 1fr;
+    gap: 1.5rem;
+    align-items: center;
+  }
+  .bars {
+    display: grid;
+    gap: 1.4rem;
+    font-size: 0.85rem;
+  }
+  .bar-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.35rem 0.5rem;
+    color: var(--muted);
+  }
+  .bar-row strong {
+    color: var(--fg);
+    font-variant-numeric: tabular-nums;
+  }
+  .bar-row small {
+    grid-column: 1 / -1;
+    color: var(--faint);
+    font-size: 0.75rem;
+  }
+  .track {
+    grid-column: 1 / -1;
+    position: relative;
+    height: 0.9rem;
+    border-radius: 999px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    overflow: hidden;
+  }
+  .track.signed::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 0;
+    bottom: 0;
+    border-left: 1px solid var(--faint);
+  }
+  .fill {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    border-radius: 999px;
+    background: var(--accent);
+  }
+  .fill.mxy {
+    left: 0;
+    background: var(--warm);
+  }
+  @media (max-width: 520px) {
+    .fa-grid {
+      grid-template-columns: 1fr;
+    }
+    .dial {
+      max-width: 15rem;
+      margin-inline: auto;
+    }
+  }
+  .hint {
+    color: var(--muted);
+  }
+</style>
+
+<script>
+  const GAMMA = 42.577; // Hz per microtesla
+  const RAD = 88;
+
+  for (const fig of document.querySelectorAll<HTMLElement>(".flipangle")) {
+    const b1 = fig.querySelector<HTMLInputElement>(".b1")!;
+    const tau = fig.querySelector<HTMLInputElement>(".tau")!;
+    const tos = [...fig.querySelectorAll<HTMLButtonElement>(".to")];
+    const ref = 10 * 10 * (90 / (360 * GAMMA * 10 * 1e-3)); // B1^2 tau of the reference
+
+    const update = () => {
+      const b = Number(b1.value);
+      const t = Number(tau.value);
+      const deg = 360 * GAMMA * b * t * 1e-3;
+      const a = (deg * Math.PI) / 180;
+      const x = RAD * Math.sin(a);
+      const y = -RAD * Math.cos(a);
+      const m = fig.querySelector(".m")!;
+      m.setAttribute("x2", x.toFixed(1));
+      m.setAttribute("y2", y.toFixed(1));
+      const dot = fig.querySelector(".tipdot")!;
+      dot.setAttribute("cx", x.toFixed(1));
+      dot.setAttribute("cy", y.toFixed(1));
+      // The swept wedge, up to one full turn.
+      const r = 34;
+      const sweep = Math.min(a, 2 * Math.PI - 1e-4);
+      const ex = r * Math.sin(sweep);
+      const ey = -r * Math.cos(sweep);
+      fig
+        .querySelector(".arc")!
+        .setAttribute(
+          "d",
+          `M0,0 L0,${-r} A${r},${r} 0 ${sweep > Math.PI ? 1 : 0} 1 ${ex.toFixed(1)},${ey.toFixed(1)} Z`,
+        );
+      const mid = sweep / 2;
+      const label = fig.querySelector<SVGTextElement>(".theta")!;
+      label.setAttribute("x", (50 * Math.sin(mid)).toFixed(1));
+      label.setAttribute("y", (-50 * Math.cos(mid) + 4).toFixed(1));
+
+      const mz = Math.cos(a);
+      const mxy = Math.abs(Math.sin(a));
+      const fz = fig.querySelector<HTMLElement>(".fill.mz")!;
+      fz.style.left = `${50 + Math.min(0, mz) * 50}%`;
+      fz.style.width = `${Math.abs(mz) * 50}%`;
+      fig.querySelector<HTMLElement>(".fill.mxy")!.style.width = `${mxy * 100}%`;
+      fig.querySelector(".mz-v")!.textContent =
+        `${Math.round(mz * 100) < 0 ? "−" : ""}${Math.abs(Math.round(mz * 100))} %`;
+      fig.querySelector(".mxy-v")!.textContent = `${Math.round(mxy * 100)} %`;
+
+      fig.querySelector(".b1-v")!.textContent = `${b} µT`;
+      fig.querySelector(".tau-v")!.textContent = `${t.toFixed(2)} ms`;
+      fig.querySelector(".angle")!.textContent = `${Math.round(deg)}°`;
+      fig.querySelector(".energy")!.textContent = `× ${((b * b * t) / ref).toFixed(1)}`;
+      tos.forEach((c) =>
+        c.setAttribute("aria-pressed", String(Math.abs(deg - Number(c.dataset.a)) < 1.5)),
+      );
+    };
+
+    tos.forEach((c) =>
+      c.addEventListener("click", () => {
+        const want = Number(c.dataset.a);
+        const t = want / (360 * GAMMA * Number(b1.value) * 1e-3);
+        tau.value = String(Math.min(Number(tau.max), Math.max(Number(tau.min), t)));
+        update();
+      }),
+    );
+    b1.addEventListener("input", update);
+    tau.addEventListener("input", update);
+    update();
+  }
+</script>

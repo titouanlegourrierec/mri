@@ -1,0 +1,147 @@
+---
+/**
+ * Longitudinal recovery, Mz(t) = M0 (1 - exp(-t / T1)), drawn as an SVG
+ * curve. A slider sets T1; dashed marks show t = T1, 2 T1, 3 T1 on the time
+ * axis, which stays fixed at 0 to 5 s so curves can be compared.
+ *
+ * Usage in an .mdx page:
+ *   import Recovery from "../../../components/Recovery.astro";
+ *   <Recovery caption="..." />
+ */
+interface Props {
+  caption?: string;
+  /** Initial T1, in milliseconds. */
+  t1?: number;
+}
+
+const { caption, t1 = 800 } = Astro.props;
+---
+
+<figure class="recovery" data-t1={t1}>
+  <svg viewBox="0 0 360 200" role="img" aria-label="Recovery of the longitudinal magnetisation">
+    <line class="axis" x1="40" y1="170" x2="350" y2="170"></line>
+    <line class="axis" x1="40" y1="170" x2="40" y2="15"></line>
+    <line class="plateau" x1="40" y1="30" x2="350" y2="30"></line>
+    <text x="34" y="34" text-anchor="end">
+      M₀
+    </text>
+    <text x="34" y="174" text-anchor="end">
+      0
+    </text>
+    <text x="350" y="188" text-anchor="end">
+      5 s
+    </text>
+    <text x="40" y="188" text-anchor="middle">
+      0
+    </text>
+    <g class="marks"></g>
+    <path class="curve" d=""></path>
+  </svg>
+  <label>
+    T1 <input type="range" min="200" max="4000" step="100" value={t1} />
+    <output></output>
+  </label>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>
+
+<style>
+  .recovery {
+    margin-block: 1.5rem;
+    padding: 1rem;
+    border: 1px solid var(--sl-color-hairline);
+    border-radius: 0.5rem;
+    text-align: center;
+  }
+  svg {
+    display: block;
+    width: 100%;
+    max-width: 420px;
+    margin-inline: auto;
+  }
+  .axis {
+    stroke: var(--sl-color-gray-4);
+    stroke-width: 1;
+  }
+  .plateau {
+    stroke: var(--sl-color-gray-5);
+    stroke-dasharray: 3 3;
+  }
+  svg :global(.mark) {
+    stroke: var(--sl-color-gray-5);
+    stroke-dasharray: 2 3;
+  }
+  svg :global(text) {
+    fill: var(--sl-color-gray-3);
+    font-size: 11px;
+  }
+  .curve {
+    fill: none;
+    stroke: var(--sl-color-accent);
+    stroke-width: 2.5;
+  }
+  label {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+    justify-content: center;
+    font-size: var(--sl-text-sm);
+  }
+  output {
+    min-width: 9em;
+    text-align: left;
+    font-variant-numeric: tabular-nums;
+  }
+  figcaption {
+    margin-top: 0.5rem;
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-sm);
+  }
+</style>
+
+<script>
+  const NS = "http://www.w3.org/2000/svg";
+  const X0 = 40;
+  const X1 = 350;
+  const Y0 = 170;
+  const Y1 = 30;
+  const T_MAX = 5000; // ms across the time axis
+
+  const x = (t: number) => X0 + ((X1 - X0) * t) / T_MAX;
+  const y = (m: number) => Y0 - (Y0 - Y1) * m;
+
+  for (const fig of document.querySelectorAll<HTMLElement>(".recovery")) {
+    const slider = fig.querySelector("input")!;
+    const out = fig.querySelector("output")!;
+    const curve = fig.querySelector<SVGPathElement>(".curve")!;
+    const marks = fig.querySelector<SVGGElement>(".marks")!;
+
+    const draw = () => {
+      const t1 = Number(slider.value);
+      let d = "";
+      for (let i = 0; i <= 200; i++) {
+        const t = (T_MAX * i) / 200;
+        d += `${i ? "L" : "M"}${x(t).toFixed(1)},${y(1 - Math.exp(-t / t1)).toFixed(1)}`;
+      }
+      curve.setAttribute("d", d);
+      marks.replaceChildren();
+      for (let k = 1; k <= 3 && k * t1 <= T_MAX; k++) {
+        const line = document.createElementNS(NS, "line");
+        const m = 1 - Math.exp(-k);
+        line.setAttribute("class", "mark");
+        line.setAttribute("x1", String(x(k * t1)));
+        line.setAttribute("x2", String(x(k * t1)));
+        line.setAttribute("y1", String(Y0));
+        line.setAttribute("y2", String(y(m)));
+        const label = document.createElementNS(NS, "text");
+        label.setAttribute("x", String(x(k * t1) + 5));
+        label.setAttribute("y", String(y(m) + 14));
+        label.textContent = `${Math.round(m * 100)} %`;
+        marks.append(line, label);
+      }
+      out.textContent = `${(t1 / 1000).toFixed(1)} s`;
+    };
+
+    slider.addEventListener("input", draw);
+    draw();
+  }
+</script>

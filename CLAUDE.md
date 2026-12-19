@@ -13,8 +13,8 @@ under the owner's personal site (`titouanlegourrierec/titouanlegourrierec.github
 
 - Everything committed is in English, comments included.
 - The site lives under `/mri/`: `base` in `astro.config.mjs`. Never write
-  root-relative links such as `/physics/spins/`; use relative links between
-  pages (`../relaxation/`), which work under the base. `trailingSlash` is
+  root-relative links such as `/chapters/basic-principles/`; use relative
+  links between pages (`../basic-principles/`), which work under the base. `trailingSlash` is
   `always`, so links end in `/`.
 - Run `make check` and `make build` before committing; CI runs the same.
 - Interactive figures are Astro components in `src/components/`, used from
@@ -24,4 +24,16 @@ under the owner's personal site (`titouanlegourrierec/titouanlegourrierec.github
   `prefers-reduced-motion`.
 - Equations are KaTeX, rendered at build time. Do not add a client-side math
   library.
+- A chapter is one page in `src/content/docs/chapters/`, numbered in its
+  `sidebar.label` and ordered by `sidebar.order`, and listed on the home
+  page. Chapter 1 sets the pattern: a short overview, sections, then "Key
+  points", "Check your understanding" (questions as bold numbers, each
+  answer in a `<details>`, not inside a Markdown list, which Prettier
+  breaks in MDX) and "Further reading".
+- Chapters may follow a textbook's outline, but the prose and figures are
+  original: never copy a book's text, tables or figures. Credit the source
+  under "Further reading".
+- The look is deliberately plain (`src/styles/theme.css`): one accent colour,
+  hairlines rather than fills or shadows. Figures are framed by a hairline
+  box, like the others.
 - Unfinished content is marked `TODO`.

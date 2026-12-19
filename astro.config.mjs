@@ -33,9 +33,10 @@ export default defineConfig({
       lastUpdated: true,
       customCss: ["katex/dist/katex.min.css", "./src/styles/theme.css"],
       sidebar: [
-        { label: "Start here", items: [{ autogenerate: { directory: "start" } }] },
-        { label: "Physics", items: [{ autogenerate: { directory: "physics" } }] },
-        { label: "Imaging", items: [{ autogenerate: { directory: "imaging" } }] },
+        { label: "Introduction", slug: "start/introduction" },
+        // One page per chapter in src/content/docs/chapters/, in the order
+        // of each page's sidebar.order.
+        { label: "Chapters", items: [{ autogenerate: { directory: "chapters" } }] },
       ],
     }),
   ],

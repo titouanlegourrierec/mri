@@ -1,0 +1,400 @@
+---
+title: Basic principles
+description: Radio waves, nuclear spin, the net magnetisation, precession and the Larmor equation, T1 recovery, magnetic susceptibility, and what is inside a scanner.
+sidebar:
+  label: 1. Basic principles
+  order: 1
+---
+
+import Precession from "../../../components/Precession.astro";
+import Recovery from "../../../components/Recovery.astro";
+import SpinAlignment from "../../../components/SpinAlignment.astro";
+
+MRI makes images from a signal that the body itself sends back. Put a patient in a
+strong magnetic field and the hydrogen nuclei in their tissues become, collectively,
+a very weak magnet. Send in a radio wave at just the right frequency and that magnet
+is tipped; as it swings back, it emits a radio wave of its own, which an antenna can
+pick up. Everything else in MRI, from contrast to resolution, is about controlling
+that exchange and telling where in the body each part of the signal came from.
+
+This chapter sets out the pieces: what a radio wave is, why some nuclei behave like
+magnets, how a strong field turns billions of them into a measurable magnetisation,
+how fast that magnetisation turns, how quickly it builds up, and what hardware does
+all this.
+
+## Electromagnetic waves
+
+Light, X-rays and radio waves are all electromagnetic waves: an electric field
+$\mathbf{E}$ and a magnetic field $\mathbf{B}$ that oscillate together, at right
+angles to each other and to the direction of travel, and move through vacuum at the
+speed of light, $c \approx 3 \times 10^8$ m/s. In a travelling wave the two fields
+rise and fall in step, and each one's change sustains the other, which is why the
+wave carries on once emitted.
+
+A wave is described by its frequency $f$, in hertz (cycles per second), or its
+angular frequency $\omega = 2\pi f$, in radians per second. Its wavelength is
+$\lambda = c / f$, and each photon carries an energy $E = h f$, where $h$ is
+Planck's constant. What separates radio waves from X-rays is only frequency, and
+therefore energy:
+
+| Waves             | Frequency                                   | Photon energy   | Wavelength in vacuum |
+| ----------------- | ------------------------------------------- | --------------- | -------------------- |
+| MRI, 0.2 to 7 T   | 8.5 to 300 MHz                              | 0.04 to 1.2 µeV | 35 to 1 m            |
+| FM radio          | 88 to 108 MHz                               | about 0.4 µeV   | about 3 m            |
+| Visible light     | 430 to 750 THz                              | 1.8 to 3.1 eV   | 700 to 400 nm        |
+| Diagnostic X-rays | $5 \times 10^{18}$ to $4 \times 10^{19}$ Hz | 20 to 150 keV   | 60 to 8 pm           |
+
+MRI works in the radio-frequency (RF) band, the same range as FM radio, which is why
+its pulses are called **RF pulses** and why the scanner room is shielded like a
+radio studio. The photons involved carry about ten million times less energy than it
+takes to break a chemical bond: unlike X-rays, MRI does not ionise tissue.
+
+Of the two fields, MRI uses the magnetic one: it is the oscillating magnetic field of
+the RF pulse, called $B_1$, that acts on the nuclei. The electric field does nothing
+useful; it drives small currents in tissue that end up as heat, which is why scanners
+limit the RF power they deposit in a patient, the specific absorption rate (SAR).
+
+## Nuclear spin
+
+Protons and neutrons have an intrinsic angular momentum called **spin**, and with it a
+small magnetic moment: each behaves like a tiny bar magnet with a north and a south
+pole. It is tempting to picture a spinning ball of charge, and that picture explains
+the direction of the moment, but spin is a quantum property, not literal rotation.
+
+In a nucleus, protons pair up with opposite spins, and so do neutrons, so that paired
+moments cancel. A nucleus with an even number of protons _and_ an even number of
+neutrons, such as carbon-12 or oxygen-16, has no net spin and is invisible to MRI. A
+nucleus with an odd number of either keeps a net spin, characterised by its spin
+quantum number $I$. Quantum mechanics allows such a nucleus $2I + 1$ orientations, or
+energy states, relative to a magnetic field:
+
+- hydrogen-1, a single proton, has $I = 1/2$, hence two states, aligned with the field
+  (**parallel**, lower energy) or against it (**antiparallel**, higher energy);
+- sodium-23 has $I = 3/2$, hence four states.
+
+Each such nucleus has a **gyromagnetic ratio** $\gamma$, a fixed constant that links its
+spin to its magnetic moment and, as the next sections show, sets the frequency at
+which it responds:
+
+| Nucleus       | Spin $I$ | $\gamma / 2\pi$ (MHz/T) | Natural abundance |
+| ------------- | -------- | ----------------------- | ----------------- |
+| Hydrogen-1    | 1/2      | 42.58                   | 99.99 %           |
+| Fluorine-19   | 1/2      | 40.05                   | 100 %             |
+| Phosphorus-31 | 1/2      | 17.24                   | 100 %             |
+| Sodium-23     | 3/2      | 11.26                   | 100 %             |
+| Carbon-13     | 1/2      | 10.71                   | 1.1 %             |
+
+### Why hydrogen
+
+Several nuclei could be imaged, and sodium and phosphorus are, in research. Clinical
+MRI images hydrogen because nothing else comes close in signal:
+
+- it is **abundant**: about 60 % of the body is water, $\text{H}_2\text{O}$, and fat
+  is rich in $\text{CH}_2$ groups, so tissues hold far more hydrogen nuclei than any
+  other kind;
+- almost every hydrogen atom is hydrogen-1, the isotope with a spin;
+- its gyromagnetic ratio is the highest of the stable nuclei, and the signal grows
+  with it.
+
+From here on, "spins" and "protons" mean the hydrogen nuclei of water and fat.
+
+## The net magnetisation
+
+With no external field, the magnetic moments of the protons in a sample point in
+random directions and cancel: the sample has no net magnetisation.
+
+Place the sample in a strong static field, which in MRI is called $B_0$, and the
+protons settle into the two states allowed to them. The parallel state has a slightly
+lower energy, so it is slightly more populated, but only slightly: thermal agitation
+at body temperature almost evens the two out. The excess is
+
+$$
+\frac{N_\uparrow - N_\downarrow}{N} \approx \frac{\gamma \hbar B_0}{2 k T},
+$$
+
+about 5 protons per million at 1.5 T, and 10 per million at 3 T. That looks
+hopeless, but a millilitre of water holds about $7 \times 10^{22}$ protons, so the
+excess is still some $3 \times 10^{17}$ of them. Their moments add up to a **net
+magnetisation** $\mathbf{M}$, pointing along $B_0$. At equilibrium it has a value
+written $M_0$, which grows with the density of protons and with the field strength:
+a stronger magnet means more signal.
+
+<SpinAlignment caption="Without a field, the moments cancel. In B0 they still point every way, but slightly more of them along the field than against it, and their sum M points along B0. The lean is exaggerated here: the real excess is a few spins per million." />
+
+By convention, the $z$ axis is along $B_0$. The part of $\mathbf{M}$ along $z$ is the
+**longitudinal** magnetisation $M_z$; the part in the $xy$ plane, at right angles to
+$B_0$, is the **transverse** magnetisation $M_{xy}$. At equilibrium,
+$M_z = M_0$ and $M_{xy} = 0$.
+
+## Precession and the Larmor equation
+
+A magnetic moment in a magnetic field is pushed to align with it, but because it also
+carries angular momentum, it does not simply swing into line. Like a spinning top
+leaning in gravity, it **precesses**: its axis sweeps a cone around the field. The
+rate of that precession is the **Larmor frequency**, given by the Larmor equation:
+
+$$
+\omega_0 = \gamma B_0, \qquad \text{or} \qquad f_0 = \frac{\gamma}{2\pi} B_0 .
+$$
+
+For hydrogen, $\gamma / 2\pi = 42.58$ MHz/T, so the frequency is simply proportional
+to the field:
+
+| $B_0$  | Larmor frequency of hydrogen |
+| ------ | ---------------------------- |
+| 0.55 T | 23.4 MHz                     |
+| 1.5 T  | 63.9 MHz                     |
+| 3 T    | 127.7 MHz                    |
+| 7 T    | 298 MHz                      |
+
+<Precession caption="A magnetisation tipped away from B0 precesses about it, faster in a stronger field. The frequency next to the slider is the real one for hydrogen; the drawing turns millions of times slower." />
+
+The Larmor frequency is the single most important number in MRI. An RF pulse only
+affects protons that precess at its own frequency, which is the **resonance** in
+nuclear magnetic resonance. And since the frequency depends on the field, making the
+field vary slightly across the body makes the frequency vary with position: this is
+how MRI will locate its signal, in the chapters on spatial encoding.
+
+## T1: how the magnetisation builds up
+
+The net magnetisation does not appear the instant a patient enters the field. It
+builds up as the protons exchange energy with their surroundings, the molecular
+**lattice**, and settle into the slightly unequal populations of equilibrium. The
+longitudinal magnetisation grows as an exponential recovery:
+
+$$
+M_z(t) = M_0 \left(1 - e^{-t / T_1}\right).
+$$
+
+The time constant $T_1$ is the **longitudinal**, or **spin–lattice**, relaxation
+time. After one $T_1$, $M_z$ has reached 63 % of $M_0$; after two, 86 %; after three,
+95 %; after five, it is within 1 % of equilibrium.
+
+<Recovery caption="The longitudinal magnetisation recovering towards M0. Move T1 and watch the 63, 86 and 95 % marks at one, two and three T1." />
+
+The same recovery happens every time the magnetisation has been tipped away by an RF
+pulse, which is what makes $T_1$ useful: it differs from tissue to tissue, so the
+amount each tissue has recovered when it is measured again is a source of image
+contrast. At 1.5 T, $T_1$ is roughly 0.25 s in fat, 0.6 to 0.8 s in white matter,
+1 to 1.2 s in grey matter, and about 4 s in cerebrospinal fluid. These values depend
+on the field: for most tissues $T_1$ grows with $B_0$, so it is longer at 3 T than at
+1.5 T.
+
+## Proton density
+
+The magnetisation a tissue can reach also depends on how many protons it has to
+offer: its **proton density**, or spin density, written here $\rho$. What counts is
+the density of _mobile_ protons, in water and fat, free enough to contribute a
+signal; the protons bound in the rigid lattice of bone or in large molecules relax too
+fast to be seen with ordinary sequences. Air has almost none, and so appears black.
+
+Combining the two effects, the longitudinal magnetisation of a tissue at time $t$ is
+
+$$
+M_z(t) \propto \rho \left(1 - e^{-t / T_1}\right).
+$$
+
+## Magnetic susceptibility
+
+Every material placed in a magnetic field becomes magnetised to some degree, and in
+turn adds a small field of its own. Its **magnetic susceptibility** $\chi$ measures
+how much: the magnetisation it acquires is $M = \chi H$, where $H$ is the applied
+field. Materials fall in three main groups.
+
+- **Diamagnetic** materials have all their electrons paired. They acquire a very weak
+  magnetisation _against_ the applied field, $\chi < 0$, and slightly reduce the field
+  inside them. Water is diamagnetic ($\chi \approx -9 \times 10^{-6}$), and so are
+  almost all tissues.
+- **Paramagnetic** materials have unpaired electrons. They are magnetised _along_ the
+  field, $\chi > 0$, and lose that magnetisation when the field goes. Gadolinium, with
+  seven unpaired electrons, is the basis of most MRI contrast agents, which shorten
+  $T_1$ and brighten the tissues they reach. Deoxyhaemoglobin is paramagnetic too,
+  while oxyhaemoglobin is diamagnetic, a difference that functional MRI exploits.
+  Clusters of iron, as in haemosiderin or iron-oxide particles, are much more strongly
+  magnetised and are called **superparamagnetic**.
+- **Ferromagnetic** materials, such as iron, nickel and cobalt, are strongly
+  magnetised and attracted, and can stay magnetised. In the scanner they are a
+  hazard, since loose objects become projectiles, and an implant made of them
+  distorts the image around it.
+
+Susceptibility is a property of the electrons, not of the nuclei that MRI measures,
+which is why water can be diamagnetic as a whole while its protons give the signal.
+It matters to imaging because differences in $\chi$ between neighbouring materials
+distort the field locally: next to air in the sinuses or the ear canals, or around
+metal, the field, and with it the Larmor frequency, is no longer what the scanner
+assumes, and the image shows distortion or signal loss.
+
+## From signal to image
+
+Most imaging methods send something through the body or bounce it off: a photograph
+records light reflected from a surface, an X-ray image records the radiation that
+went through. MRI is different: the signal comes from the tissue itself.
+
+1. The main field $B_0$ creates the net magnetisation $M_0$ along $z$.
+2. An RF pulse at the Larmor frequency tips the magnetisation away from $z$, by a
+   chosen **flip angle**: a 90° pulse turns it entirely into the transverse plane.
+3. The tipped magnetisation precesses at the Larmor frequency. A rotating magnet
+   induces a voltage in a nearby loop of wire, Faraday's law: a receive coil picks it
+   up as the **MR signal**, while the magnetisation relaxes back towards equilibrium.
+4. Small, controlled variations of the field, made by gradient coils, make the
+   frequency and phase of the signal depend on position, so that it can be turned
+   into an image.
+
+The next chapters take these steps one at a time.
+
+## Inside the scanner
+
+### The main magnet
+
+The field of an MRI scanner is measured in tesla (T); 1 T is 10,000 gauss. The
+Earth's field is about 50 µT, so a 1.5 T scanner is some 30,000 times stronger.
+Most clinical scanners run at 1.5 or 3 T. Low-field systems, below about 1 T, are
+cheaper and can be open rather than a tunnel; **ultra-high-field** systems, 7 T and
+above, give more signal and are used in research and, since 2017, clinically.
+
+Magnets are built in three ways:
+
+- **permanent magnets**, blocks of magnetised material, which need no power or
+  cooling but are heavy and limited to low fields;
+- **resistive magnets**, electromagnets of ordinary wire, which can be switched off
+  but use a lot of power and also stay at low fields;
+- **superconducting magnets**, coils of niobium–titanium wire cooled by liquid helium
+  to about 4 K (−269 °C), where the wire has no electrical resistance. Once started,
+  the current flows on its own indefinitely, which gives strong, stable fields: almost
+  all clinical scanners use them. Their field is always on, even when no one is being
+  scanned.
+
+The field must be very uniform: within a few parts per million over the volume being
+imaged, since any deviation shifts the Larmor frequency. Imperfections are corrected
+by **shimming**: pieces of iron placed in the bore (passive shimming), and **shim
+coils** that add small correcting fields, adjusted for each patient (active
+shimming).
+
+### Coils
+
+A coil is a loop, or set of loops, of wire. In MRI, coils either create magnetic
+fields or detect them.
+
+- **Gradient coils** add to $B_0$ a field that varies linearly along $x$, $y$ or $z$,
+  one coil for each axis. These variations are tiny next to $B_0$, a few tens of
+  millitesla per metre, but enough to make the Larmor frequency depend on position.
+  Switched on and off rapidly during a scan, they cause the loud knocking that
+  patients hear.
+- **RF coils** transmit the RF pulses, receive the signal, or both. The **body coil**,
+  built into the scanner, usually transmits. Smaller coils placed close to the
+  anatomy, such as head coils, **surface coils** and **phased arrays** of many small
+  elements, receive: the closer the coil, the stronger the signal relative to noise,
+  the **signal-to-noise ratio** (SNR). A **quadrature** coil has two receivers at 90°
+  to each other, which improves the SNR by a factor of about $\sqrt{2}$.
+
+### Axes and imaging planes
+
+In a cylindrical scanner, the patient lies along the bore, which is the $z$ axis and
+the direction of $B_0$. By a common convention, $y$ runs from back to front
+(posterior to anterior) and $x$ from right to left. Unlike CT, MRI can image any
+plane without moving the patient: the plane is chosen by which gradient selects the
+slice, and the other two encode the position within it. A common assignment is:
+
+| Plane    | Slice selection | Phase encoding | Frequency encoding |
+| -------- | --------------- | -------------- | ------------------ |
+| Axial    | $z$             | $y$            | $x$                |
+| Sagittal | $x$             | $y$            | $z$                |
+| Coronal  | $y$             | $x$            | $z$                |
+
+The phase and frequency directions can be swapped, and often are, to move artefacts
+away from the region of interest. Oblique planes use combinations of gradients.
+
+## Key points
+
+- MRI uses radio waves, 8 to 300 MHz for fields of 0.2 to 7 T: their photons are far
+  too weak to ionise tissue. It is their magnetic field, $B_1$, that acts on the
+  nuclei; their electric field only heats.
+- Nuclei with an odd number of protons or neutrons have a spin and a magnetic moment.
+  Clinical MRI images hydrogen, for its abundance in water and fat and its high
+  gyromagnetic ratio.
+- In a field $B_0$, a tiny excess of protons, a few per million, aligns with the field,
+  creating a net magnetisation $M_0$ along $z$ that grows with proton density and
+  field strength.
+- Magnetisation tipped away from $B_0$ precesses about it at the Larmor frequency,
+  $f_0 = (\gamma / 2\pi) B_0$, which is 42.58 MHz per tesla for hydrogen.
+- The longitudinal magnetisation recovers as $M_0 (1 - e^{-t/T_1})$. $T_1$ depends on
+  the tissue and grows with field strength; it is a key source of contrast.
+- Tissues are mostly diamagnetic; paramagnetic agents such as gadolinium shorten
+  $T_1$; ferromagnetic objects are a hazard. Susceptibility differences distort the
+  field and cause artefacts.
+- A scanner combines a main magnet, nearly always superconducting, shim coils,
+  three gradient coils, and RF coils to transmit and receive.
+
+## Check your understanding
+
+**1.** What is the Larmor frequency of hydrogen at 0.55 T, at 3 T and at 7 T?
+
+<details>
+<summary>Answer</summary>
+
+$42.58 \times 0.55 \approx 23.4$ MHz, $42.58 \times 3 \approx 127.7$ MHz and
+$42.58 \times 7 \approx 298$ MHz.
+
+</details>
+
+**2.** True or false: in a 3 T scanner, most of the body's protons align with the field.
+
+<details>
+<summary>Answer</summary>
+
+False. Nearly as many point against the field as along it; the excess along the
+field is about 10 per million. It is the sheer number of protons that makes the
+net magnetisation measurable.
+
+</details>
+
+**3.** A tissue has a $T_1$ of 1 s. What fraction of $M_0$ has its longitudinal magnetisation
+recovered 2 s after being set to zero?
+
+<details>
+<summary>Answer</summary>
+
+$1 - e^{-2} \approx 0.86$, so 86 %.
+
+</details>
+
+**4.** Two tissues have the same $T_1$, but one has twice as many mobile protons per unit
+volume. How do their equilibrium magnetisations compare?
+
+<details>
+<summary>Answer</summary>
+
+The denser one has twice the magnetisation: $M_0$ is proportional to proton density.
+
+</details>
+
+**5.** Is the radio-frequency energy used in MRI ionising? Why?
+
+<details>
+<summary>Answer</summary>
+
+No. A photon at 64 MHz carries about $3 \times 10^{-7}$ eV, some ten million times
+less than a chemical bond, so it cannot break bonds or ionise atoms. The RF can,
+however, heat tissue, which is why its power is limited.
+
+</details>
+
+**6.** Why does an MRI image look distorted next to the sinuses?
+
+<details>
+<summary>Answer</summary>
+
+Air and tissue have different magnetic susceptibilities, so the field is distorted
+at their boundary. The Larmor frequency there differs from what the scanner assumes,
+which displaces or loses the signal.
+
+</details>
+
+## Further reading
+
+- R. H. Hashemi, W. G. Bradley and C. J. Lisanti, _MRI: The Basics_, Lippincott
+  Williams & Wilkins, chapter "Basic Principles of MRI". This chapter covers the same
+  ground.
+- D. W. McRobbie, E. A. Moore, M. J. Graves and M. R. Prince, _MRI from Picture to
+  Proton_, Cambridge University Press: a readable account that starts from the
+  images.

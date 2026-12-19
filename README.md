@@ -29,8 +29,11 @@ make build    # the static site, in dist/
 | `public/`              | files copied as they are (the favicon)    |
 | `astro.config.mjs`     | site settings and the sidebar             |
 
-Pages are grouped by folder (`start/`, `physics/`, `imaging/`); each folder is a
-sidebar section, ordered by `sidebar.order` in each page's front matter.
+The guide is a series of chapters, one page each in
+`src/content/docs/chapters/`. To add one, create the next page there with
+`sidebar.order` and `sidebar.label` ("2. Title") in its front matter, and list
+it on the home page (`src/content/docs/index.mdx`). The sidebar picks it up on
+its own.
 Equations are written in LaTeX between `$...$` or `$$...$$` and rendered at
 build time with KaTeX.
 

@@ -27,6 +27,10 @@ under the owner's personal site (`titouanlegourrierec/titouanlegourrierec.github
   something teaches more than a picture would.
 - Equations are KaTeX, rendered at build time. Do not add a client-side math
   library.
+- Tissue values (T1, T2, proton density) come from `src/lib/tissues.ts`,
+  with the spin-echo signal and the classic TR / TE presets, so that every
+  chapter and figure agrees. Chapter 1's `Recovery.astro` keeps its own
+  copy of the T1 values because it also has 3 T ones: change both together.
 - A chapter is one MDX file in `src/content/chapters/`; its front matter
   is checked by `src/content.config.ts`. Its `brief` is what a reader must
   remember, shown first: keep it to 3 to 5 short sentences.

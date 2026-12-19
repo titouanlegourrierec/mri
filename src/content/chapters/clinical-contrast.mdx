@@ -1,0 +1,246 @@
+---
+title: Contrast in practice
+description: Why water, fat and solids relax so differently, and how that shows on T1-weighted, T2-weighted and proton-density images of the brain.
+order: 5
+minutes: 12
+brief:
+  - How fast molecules move sets T1 and T2.
+  - T2 is long when molecules tumble fast, as free water does, and short when they hardly move, as in solids.
+  - T1 is shortest when the motion matches the Larmor frequency, as in fat. Free water and solids both have a long T1.
+  - Water bound to proteins moves more slowly than free water. Its T1 is shorter, so it is brighter on T1-weighted images.
+  - In the brain, T1-weighted images show white matter brighter than grey and fluid dark. T2-weighted images show fluid and most lesions bright.
+---
+
+import Deeper from "../../components/Deeper.astro";
+import Phantom from "../../components/Phantom.astro";
+import Quiz from "../../components/Quiz.astro";
+import Takeaway from "../../components/Takeaway.astro";
+import Tumbling from "../../components/Tumbling.astro";
+
+The [previous chapter](../tr-te-contrast/) showed how TR and TE choose which differences an image
+shows. This one asks where those differences come from: why fluid, fat and solids have such
+different $T_1$ and $T_2$. It then puts both together on images of the brain.
+
+## Molecular motion sets the clocks
+
+<Takeaway>
+  A proton relaxes under the changing fields of its neighbours, and how those fields change depends
+  on how fast the molecules move. Motion sets both $T_1$ and $T_2$, but in different ways.
+</Takeaway>
+
+Every proton sits in the small magnetic fields of the protons around it. As molecules turn,
+vibrate and move, those fields fluctuate. The pace of that motion is summed up by the
+**correlation time**, roughly how long a molecule takes to turn or move appreciably. It is a
+few picoseconds for free water, and much longer for large molecules and solids.
+
+Slide the motion from fast to slow below, and watch the two times.
+
+<Tumbling caption="The simplest model of relaxation by neighbouring protons, with one correlation time. Real tissues mix several motions, so read the shapes, not the values. T2 only falls as motion slows. T1 has a minimum where the motion matches the Larmor frequency, and at 3 T that minimum moves to faster motion, which is why most tissues have a longer T1 at 3 T." />
+
+## T2: the slower the motion, the shorter
+
+<Takeaway>
+  Fast motion averages the neighbours' fields out, and the spins stay in step: free water has a long
+  $T_2$. Slow motion leaves those fields in place, and the spins dephase quickly: solids have a very
+  short $T_2$.
+</Takeaway>
+
+In **free water**, the molecules are small and turn billions of times a second. Each proton's
+neighbours change so fast that, over a precession period, their fields cancel out, and the spins
+keep their phase for a long time.
+
+In a **solid**, the protons hold their places. Each one feels a steady, slightly different field
+from its neighbours, and the spins fall out of step within microseconds. Cortical bone, tendons and
+calcifications therefore look dark on ordinary images, even though they contain protons:
+their signal has gone before it can be read. Special ultrashort-echo sequences can catch it.
+
+**Fat** and **proteins** lie in between: their larger molecules move more slowly than water, so
+their $T_2$ is intermediate.
+
+## T1: fastest at the Larmor frequency
+
+<Takeaway>
+  The spins give their energy back efficiently only when the motion around them happens near the
+  Larmor frequency. Fat comes close and has a short $T_1$. Free water moves much faster, and solids
+  much slower, so both have a long $T_1$.
+</Takeaway>
+
+To return to equilibrium, a spin must hand its energy to its surroundings, and it can only do so
+through a field that fluctuates at its own precession frequency, as a radio pulse does. The motion
+of the molecules provides those fluctuations, spread over a range of frequencies set by the
+correlation time.
+
+- **Free water** moves far faster than the Larmor frequency, so little of its motion falls at that
+  frequency. Its $T_1$ is long: about 4 s for CSF at 1.5 T.
+- **Solids** move far more slowly, with the same result: a long $T_1$.
+- **Fat** has long chains whose motions are close to the Larmor frequencies used in MRI, so it
+  exchanges energy efficiently. Its $T_1$ is short, about 260 ms at 1.5 T, and it is bright on
+  T1-weighted images.
+
+Raising the field raises the Larmor frequency, which moves it further from the motion of most
+tissues. That is why $T_1$ grows with field strength, as [chapter 1](../basic-principles/) showed,
+while $T_2$ barely changes.
+
+## Bound water and proteinaceous fluid
+
+<Takeaway>
+  Water that clings to proteins moves more slowly than free water, closer to the Larmor frequency.
+  Its $T_1$ is shorter, so fluids rich in protein look brighter than pure water on T1-weighted
+  images.
+</Takeaway>
+
+Most water in the body is not pure. Around large molecules such as proteins, a few layers of water
+molecules are held by hydrogen bonds, the **hydration layer**. They tumble more slowly than bulk
+water and exchange with it constantly, so the whole fluid relaxes faster than pure water would.
+
+This explains, for example, why a cyst full of protein-rich fluid can look bright on a T1-weighted
+image, where simple fluid would be dark. With enough protein, $T_2$ shortens too, and such a fluid
+can look darker than pure water on a T2-weighted image.
+
+## The brain on three weightings
+
+<Takeaway>
+  T1-weighted: white matter brighter than grey, CSF dark. T2-weighted: CSF bright, grey brighter
+  than white, oedema bright. Proton density: few differences, mostly the amount of water, with
+  oedema bright.
+</Takeaway>
+
+White and grey matter differ mainly through **myelin**, the fatty sheath around nerve fibres. It
+gives white matter less water and faster relaxation than grey matter: a shorter $T_1$, so white
+matter is brighter on a T1-weighted image, and a shorter $T_2$, so it is darker on a T2-weighted
+one. Most lesions, such as tumours, inflammation or the oedema around them, contain extra water.
+They are dark on T1-weighted and bright on T2-weighted images, though not as dark or bright as CSF.
+
+Choose a weighting below, then move TR and TE between them.
+
+<Phantom caption="A schematic slice of a head, not a real scan: each region takes the grey level of its tissue, with the same typical values as the previous chapter. The patch near the top right is oedema. Scalp fat stays bright on T1-weighted images, and skull bone stays dark on all of them, as it has almost no mobile protons." />
+
+<Deeper title="Crossover points: when two tissues look the same">
+
+Two tissues give the same grey level wherever their signals happen to match, and since their
+curves cross, there is always a setting where they do. With the typical values used here and a TR
+of 3000 ms, white matter and CSF match at a TE of about 21 ms, where
+
+$$
+0.7 \left(1 - e^{-3000/700}\right) e^{-\text{TE}/75} = 1.0 \left(1 - e^{-3000/4000}\right) e^{-\text{TE}/2000} .
+$$
+
+Try it in the figure. Such a crossover can help. On a proton-density image set near it, CSF and
+white matter blend, and a lesion next to a ventricle, brighter than both, stands out. It can also
+hide things: a lesion that crosses over with its surroundings at the chosen settings disappears.
+
+</Deeper>
+
+## A short guide to grey levels
+
+<Takeaway>
+  On T1-weighted images, short $T_1$ is bright: fat, protein-rich fluid, gadolinium. On T2-weighted
+  images, long $T_2$ is bright: water and most disease. What has almost no mobile protons is dark on
+  both.
+</Takeaway>
+
+| Tissue or substance                | T1-weighted            | T2-weighted            | Why                                |
+| ---------------------------------- | ---------------------- | ---------------------- | ---------------------------------- |
+| Water, CSF, simple cysts           | dark                   | bright                 | long $T_1$, long $T_2$             |
+| Oedema, most tumours, inflammation | dark grey              | bright                 | extra water                        |
+| Fat                                | bright                 | intermediate to bright | short $T_1$                        |
+| White matter, against grey         | brighter               | darker                 | myelin                             |
+| Protein-rich fluid                 | intermediate to bright | variable               | bound water shortens $T_1$         |
+| Tissue enhanced by gadolinium      | bright                 | little change          | gadolinium shortens $T_1$          |
+| Air, cortical bone, calcification  | dark                   | dark                   | few protons, or a very short $T_2$ |
+
+On fast spin-echo T2-weighted images, the kind most often used today, fat stays fairly bright for
+reasons that later chapters explain.
+
+<Deeper title="Blood, as it ages">
+
+Blood that has leaked into tissue changes on MRI over days and weeks, because haemoglobin goes
+through forms with different magnetic properties. The pattern helps date a bleed in the brain,
+although it varies with field strength and the sequence used:
+
+| Stage, roughly                | Main form                        | T1-weighted  | T2-weighted |
+| ----------------------------- | -------------------------------- | ------------ | ----------- |
+| Hyperacute, first hours       | oxyhaemoglobin, inside cells     | intermediate | bright      |
+| Acute, first days             | deoxyhaemoglobin, inside cells   | intermediate | dark        |
+| Early subacute, within a week | methaemoglobin, inside cells     | bright       | dark        |
+| Late subacute, weeks          | methaemoglobin, freed from cells | bright       | bright      |
+| Chronic, months               | haemosiderin, at the rim         | dark         | dark        |
+
+Methaemoglobin is paramagnetic and shortens $T_1$, hence the bright subacute stages. Iron
+concentrated inside cells, as deoxyhaemoglobin, intracellular methaemoglobin or haemosiderin, makes
+the field uneven at a microscopic scale and dephases the spins: dark on T2-weighted images, and
+darker still on $T_2^*$-sensitive ones.
+
+</Deeper>
+
+## Check your understanding
+
+<Quiz
+  question="Why does free water have a long T2?"
+  options={[
+    "Its molecules tumble so fast that their neighbours' fields average out",
+    "It has very few protons",
+    "It is not affected by the main field",
+  ]}
+  answer={0}
+>
+  Fast motion averages the local fields away, so the spins keep their common phase for a long time.
+</Quiz>
+
+<Quiz question="Which has the shortest T1?" options={["Pure water", "Fat", "A solid"]} answer={1}>
+  The motions of fat molecules are close to the Larmor frequency, where the spins give their energy
+  back most efficiently.
+</Quiz>
+
+<Quiz
+  question="Compared with free water, water bound to proteins has"
+  options={["A shorter T1", "A longer T1", "The same T1"]}
+  answer={0}
+>
+  Bound water moves more slowly, closer to the Larmor frequency, so it relaxes faster.
+</Quiz>
+
+<Quiz
+  question="Why is white matter brighter than grey matter on a T1-weighted image?"
+  options={[
+    "Its fatty myelin gives it a shorter T1",
+    "It contains more water",
+    "It has a longer T2",
+  ]}
+  answer={0}
+>
+  Myelin means less water and faster relaxation. The same myelin makes white matter darker than grey
+  on T2-weighted images.
+</Quiz>
+
+<Quiz
+  question="An area of oedema, with extra water, looks"
+  options={[
+    "Bright on T2-weighted images, dark on T1-weighted ones",
+    "Dark on both",
+    "Bright on T1-weighted images only",
+  ]}
+  answer={0}
+>
+  Extra water lengthens both $T_1$ and $T_2$.
+</Quiz>
+
+<Quiz
+  question="Two different tissues look identical on an image. What does that tell you?"
+  options={[
+    "They have the same T1 and T2",
+    "Their signals happen to match at this TR and TE",
+    "They contain no protons",
+  ]}
+  answer={1}
+>
+  Tissues with different properties can cross over at particular settings. Change TR or TE, and they
+  separate again.
+</Quiz>
+
+## Further reading
+
+- R. H. Hashemi, W. G. Bradley and C. J. Lisanti, _MRI: The Basics_, Lippincott Williams &
+  Wilkins, chapter "Tissue Contrast: Some Clinical Applications", which this chapter follows.
+- N. Bloembergen, E. M. Purcell and R. V. Pound, "Relaxation effects in nuclear magnetic resonance
+  absorption", _Physical Review_ 73, 679 (1948): the model behind the first figure.

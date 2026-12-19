@@ -7,7 +7,7 @@
  * to the echo at TE. The squares show each tissue's grey level, scaled so
  * that the brightest is white, as a scanner's display would.
  */
-import { TISSUES } from "../lib/tissues";
+import { PRESETS as presets, TISSUES } from "../lib/tissues";
 
 interface Props {
   caption?: string;
@@ -15,11 +15,6 @@ interface Props {
 
 const { caption } = Astro.props;
 const tissues = ["fat", "wm", "gm", "csf"].map((k) => TISSUES[k]);
-const presets = [
-  { name: "T1-weighted", tr: 500, te: 15 },
-  { name: "Proton density", tr: 3000, te: 15 },
-  { name: "T2-weighted", tr: 4000, te: 100 },
-];
 // Plot geometry, in viewBox units; shared with the script through data-*.
 const G = { a0: 40, a1: 318, b0: 16, b1: 286, top: 30, bot: 200, trMax: 5000, teMax: 250 };
 ---
@@ -217,19 +212,9 @@ const G = { a0: 40, a1: 318, b0: 16, b1: 286, top: 30, bot: 200, trMax: 5000, te
 </style>
 
 <script>
-  import { signal, type Tissue } from "../lib/tissues";
+  import { signal, weighting, type Tissue } from "../lib/tissues";
 
   type Geometry = Record<"a0" | "a1" | "b0" | "b1" | "top" | "bot" | "trMax" | "teMax", number>;
-
-  /** What the settings mostly bring out, for typical tissues. */
-  const verdict = (tr: number, te: number) => {
-    if (tr <= 1000 && te <= 30) return "Short TR, short TE: T1-weighted. Short T1 is bright.";
-    if (tr >= 2000 && te >= 70) return "Long TR, long TE: T2-weighted. Long T2 is bright.";
-    if (tr >= 2000 && te <= 30)
-      return "Long TR, short TE: proton-density weighted. More protons, more signal.";
-    if (tr <= 1000 && te >= 70) return "Short TR and long TE: little signal, and mixed contrast.";
-    return "In between: the contrast mixes T1, T2 and proton density.";
-  };
 
   for (const fig of document.querySelectorAll<HTMLElement>(".weighting")) {
     const tissues: Tissue[] = JSON.parse(fig.dataset.tissues!);
@@ -276,7 +261,7 @@ const G = { a0: 40, a1: 318, b0: 16, b1: 286, top: 30, bot: 200, trMax: 5000, te
       set(".te-t", { x: xb(te) + 4 });
       fig.querySelector(".tr-v")!.textContent = `${tr} ms`;
       fig.querySelector(".te-v")!.textContent = `${te} ms`;
-      fig.querySelector(".verdict")!.textContent = verdict(tr, te);
+      fig.querySelector(".verdict")!.textContent = weighting(tr, te);
       presets.forEach((p) =>
         p.setAttribute(
           "aria-pressed",

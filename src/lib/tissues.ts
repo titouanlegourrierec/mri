@@ -29,3 +29,20 @@ export const TISSUES: Record<string, Tissue> = {
 /** Spin-echo signal: proton density, T1 recovery over TR, T2 decay over TE. */
 export const signal = (t: Tissue, tr: number, te: number) =>
   t.pd * (1 - Math.exp(-tr / t.t1)) * Math.exp(-te / t.t2);
+
+/** What a TR and TE mostly bring out, for typical tissues, in one sentence. */
+export const weighting = (tr: number, te: number) => {
+  if (tr <= 1000 && te <= 30) return "Short TR, short TE: T1-weighted. Short T1 is bright.";
+  if (tr >= 2000 && te >= 70) return "Long TR, long TE: T2-weighted. Long T2 is bright.";
+  if (tr >= 2000 && te <= 30)
+    return "Long TR, short TE: proton-density weighted. More protons, more signal.";
+  if (tr <= 1000 && te >= 70) return "Short TR and long TE: little signal, and mixed contrast.";
+  return "In between: the contrast mixes T1, T2 and proton density.";
+};
+
+/** The classic settings, in ms. */
+export const PRESETS = [
+  { name: "T1-weighted", tr: 500, te: 15 },
+  { name: "Proton density", tr: 3000, te: 15 },
+  { name: "T2-weighted", tr: 4000, te: 100 },
+];

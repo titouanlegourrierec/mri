@@ -1,0 +1,261 @@
+---
+/**
+ * T1 and T2 against how slowly molecules move, in the simplest model of
+ * relaxation by neighbouring protons (Bloembergen, Purcell and Pound):
+ *
+ *   1/T1 = K [J(w0) + 4 J(2 w0)],
+ *   1/T2 = K/2 [3 J(0) + 5 J(w0) + 2 J(2 w0)],   J(w) = tc / (1 + w^2 tc^2),
+ *
+ * with tc the correlation time, roughly how long a molecule takes to turn
+ * or move appreciably, and K chosen so that water comes out near a few
+ * seconds. Real tissues mix several motions, so this shows the shape and
+ * not the values: T2 only falls as motion slows, while T1 has a minimum
+ * where the motion matches the Larmor frequency, and that minimum moves
+ * with the field.
+ */
+interface Props {
+  caption?: string;
+}
+
+const { caption } = Astro.props;
+// Log axes: tc from 1e-12 to 1e-5 s, times from 1e-6 to 1e2 s.
+const L = 52;
+const R = 620;
+const T = 34;
+const B = 206;
+const X0 = -12;
+const X1 = -5;
+const Y0 = -6;
+const Y1 = 2;
+const x = (lg: number) => L + ((R - L) * (lg - X0)) / (X1 - X0);
+const y = (lg: number) => B - ((B - T) * (lg - Y0)) / (Y1 - Y0);
+const yTicks = [
+  { lg: -6, label: "1 µs" },
+  { lg: -3, label: "1 ms" },
+  { lg: 0, label: "1 s" },
+  { lg: 2, label: "100 s" },
+];
+const zones = [
+  { from: -12, to: -11, label: "free water" },
+  { from: -9.6, to: -7.8, label: "fat, bound water" },
+  { from: -6.5, to: -5, label: "solids" },
+];
+---
+
+<figure class="fig wide tumbling">
+  <div class="scroll">
+    <svg
+      class="plot"
+      viewBox="0 0 640 250"
+      role="img"
+      aria-label="T1 and T2 against molecular motion"
+    >
+      {zones.map((z) => (
+        <g class="zone">
+          <rect x={x(z.from)} y={T} width={x(z.to) - x(z.from)} height={B - T} />
+          <text x={(x(z.from) + x(z.to)) / 2} y={T - 8} text-anchor="middle">
+            {z.label}
+          </text>
+        </g>
+      ))}
+      <line class="axis" x1={L} y1={B} x2={R} y2={B}></line>
+      <line class="axis" x1={L} y1={B} x2={L} y2={T}></line>
+      {yTicks.map((t) => (
+        <text x={L - 8} y={y(t.lg) + 4} text-anchor="end">
+          {t.label}
+        </text>
+      ))}
+      <text x={L} y={B + 18}>
+        fast motion
+      </text>
+      <text x={R} y={B + 18} text-anchor="end">
+        slow motion
+      </text>
+      <text x={(L + R) / 2} y={B + 36} text-anchor="middle" class="axis-title">
+        How slowly the molecules move (correlation time, log scale)
+      </text>
+      <line class="larmor" y1={T} y2={B}></line>
+      <text class="larmor-t" y={B - 6}>
+        matches Larmor
+      </text>
+      <path class="c1"></path>
+      <path class="c2"></path>
+      <text class="l1">T1</text>
+      <text class="l2">T2</text>
+      <circle class="d1" r="5"></circle>
+      <circle class="d2" r="5"></circle>
+    </svg>
+  </div>
+  <div class="fig-controls">
+    <label>
+      Motion <input type="range" min="-12" max="-5" step="0.05" value="-11.5" />
+    </label>
+    <button class="chip field" type="button" data-b="1.5" aria-pressed="true">
+      1.5 T
+    </button>
+    <button class="chip field" type="button" data-b="3" aria-pressed="false">
+      3 T
+    </button>
+  </div>
+  <div class="readouts">
+    <div class="readout">
+      <span>T1</span>
+      <strong class="v1"></strong>
+    </div>
+    <div class="readout">
+      <span>T2</span>
+      <strong class="v2"></strong>
+    </div>
+    <div class="readout">
+      <span>Motion, against the Larmor frequency</span>
+      <strong class="vs"></strong>
+    </div>
+  </div>
+  {caption && <figcaption class="fig-caption">{caption}</figcaption>}
+</figure>
+
+<style>
+  /* On a phone the plot keeps a readable size and scrolls sideways. */
+  .scroll {
+    overflow-x: auto;
+  }
+  .scroll svg {
+    min-width: 560px;
+  }
+  text {
+    fill: var(--muted);
+    font-size: 12px;
+    font-family: var(--font);
+  }
+  .axis-title {
+    fill: var(--faint);
+  }
+  .axis {
+    stroke: var(--faint);
+  }
+  .zone rect {
+    fill: var(--accent-soft);
+    opacity: 0.6;
+  }
+  .zone text {
+    fill: var(--fg);
+    font-weight: 600;
+  }
+  .larmor {
+    stroke: var(--faint);
+    stroke-dasharray: 3 4;
+  }
+  .larmor-t {
+    fill: var(--faint);
+    font-size: 11px;
+  }
+  .c1,
+  .c2 {
+    fill: none;
+    stroke-width: 2.5;
+  }
+  .c1 {
+    stroke: var(--accent);
+  }
+  .c2 {
+    stroke: var(--warm);
+  }
+  .l1,
+  .d1 {
+    fill: var(--accent);
+    font-weight: 700;
+  }
+  .l2,
+  .d2 {
+    fill: var(--warm);
+    font-weight: 700;
+  }
+  .d1,
+  .d2 {
+    stroke: var(--surface);
+    stroke-width: 1.5;
+  }
+</style>
+
+<script>
+  const K = 1.1e10; // s^-2: sets water's T1 near a few seconds
+  const GAMMA = 2 * Math.PI * 42.577e6; // rad / s / T
+  const L = 52;
+  const R = 620;
+  const T = 34;
+  const B = 206;
+  const X0 = -12;
+  const X1 = -5;
+  const Y0 = -6;
+  const Y1 = 2;
+  const x = (lg: number) => L + ((R - L) * (lg - X0)) / (X1 - X0);
+  const y = (lg: number) => B - ((B - T) * (Math.max(Y0, Math.min(Y1, lg)) - Y0)) / (Y1 - Y0);
+
+  const J = (w: number, tc: number) => tc / (1 + w * w * tc * tc);
+  const t1 = (tc: number, w: number) => 1 / (K * (J(w, tc) + 4 * J(2 * w, tc)));
+  const t2 = (tc: number, w: number) => 1 / ((K / 2) * (3 * tc + 5 * J(w, tc) + 2 * J(2 * w, tc)));
+
+  const fmt = (s: number) =>
+    s >= 1
+      ? `${s.toPrecision(2)} s`
+      : s >= 1e-3
+        ? `${(s * 1e3).toPrecision(2)} ms`
+        : `${(s * 1e6).toPrecision(2)} µs`;
+
+  for (const fig of document.querySelectorAll<HTMLElement>(".tumbling")) {
+    const slider = fig.querySelector<HTMLInputElement>("input")!;
+    const fields = [...fig.querySelectorAll<HTMLButtonElement>(".field")];
+    let b0 = 1.5;
+    const set = (sel: string, attrs: Record<string, number | string>) => {
+      const el = fig.querySelector(sel)!;
+      for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+    };
+
+    const curves = () => {
+      const w = GAMMA * b0;
+      let d1 = "";
+      let d2 = "";
+      for (let i = 0; i <= 280; i++) {
+        const lg = X0 + ((X1 - X0) * i) / 280;
+        const tc = 10 ** lg;
+        d1 += `${i ? "L" : "M"}${x(lg).toFixed(1)},${y(Math.log10(t1(tc, w))).toFixed(1)}`;
+        d2 += `${i ? "L" : "M"}${x(lg).toFixed(1)},${y(Math.log10(t2(tc, w))).toFixed(1)}`;
+      }
+      set(".c1", { d: d1 });
+      set(".c2", { d: d2 });
+      // T1 is shortest near w0 tc = 0.6; mark where the motion matches.
+      const lm = Math.log10(0.62 / w);
+      set(".larmor", { x1: x(lm), x2: x(lm) });
+      set(".larmor-t", { x: x(lm) + 5 });
+      set(".l1", { x: x(-6.2), y: y(Math.log10(t1(10 ** -6.2, w))) - 8 });
+      set(".l2", { x: x(-6.2), y: y(Math.log10(t2(10 ** -6.2, w))) + 18 });
+    };
+
+    const at = () => {
+      const w = GAMMA * b0;
+      const lg = Number(slider.value);
+      const tc = 10 ** lg;
+      const a = t1(tc, w);
+      const b = t2(tc, w);
+      set(".d1", { cx: x(lg), cy: y(Math.log10(a)) });
+      set(".d2", { cx: x(lg), cy: y(Math.log10(b)) });
+      fig.querySelector(".v1")!.textContent = fmt(a);
+      fig.querySelector(".v2")!.textContent = fmt(b);
+      const r = w * tc;
+      fig.querySelector(".vs")!.textContent =
+        r < 0.1 ? "much faster" : r > 10 ? "much slower" : "about the same";
+    };
+
+    slider.addEventListener("input", at);
+    fields.forEach((f) =>
+      f.addEventListener("click", () => {
+        b0 = Number(f.dataset.b);
+        fields.forEach((o) => o.setAttribute("aria-pressed", String(o === f)));
+        curves();
+        at();
+      }),
+    );
+    curves();
+    at();
+  }
+</script>

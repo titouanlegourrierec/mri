@@ -28,6 +28,7 @@ make build    # the static site, in dist/
 | `src/layouts/Base.astro` | the page shell: top bar, footer, reading progress    |
 | `src/components/`        | interactive figures and blocks, used from the MDX    |
 | `src/scripts/animate.ts` | the animation loop and canvas helpers figures share  |
+| `src/lib/tissues.ts`     | typical T1, T2 and proton densities, and the signal  |
 | `src/styles/global.css`  | the whole look: colour tokens, type, figure controls |
 | `public/`                | files copied as they are (the favicon)               |
 

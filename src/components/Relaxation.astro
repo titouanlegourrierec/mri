@@ -1,0 +1,286 @@
+---
+/**
+ * After a 90° pulse: Mz grows back with T1 while Mxy fades with T2, two
+ * separate processes. On the left, M itself in the plane of z and the
+ * transverse axis: its tip does not swing back along the circle (the
+ * dashed arc), it cuts inside it, because Mxy is gone long before Mz has
+ * recovered. On the right, the two curves against time, over five T1 of
+ * the chosen tissue, so that the ratio T1 / T2 shows.
+ */
+import { TISSUES } from "../lib/tissues";
+
+interface Props {
+  caption?: string;
+}
+
+const { caption } = Astro.props;
+const tissues = ["fat", "wm", "gm", "csf"].map((k) => TISSUES[k]);
+---
+
+<figure class="fig wide relaxation" data-tissues={JSON.stringify(tissues)}>
+  <div class="rx-grid">
+    <svg class="plot vec" viewBox="0 0 200 200" role="img" aria-label="The magnetisation vector">
+      <g transform="translate(26 176)">
+        <path class="circle" d="M0,-150 A150,150 0 0 1 150,0"></path>
+        <line class="axis" x1="0" y1="0" x2="165" y2="0"></line>
+        <line class="axis" x1="0" y1="0" x2="0" y2="-165"></line>
+        <text x="4" y="-158">
+          z: Mz
+        </text>
+        <text x="132" y="16">
+          Mxy
+        </text>
+        <path class="path"></path>
+        <line class="m" x1="0" y1="0"></line>
+        <circle class="tip" r="5"></circle>
+      </g>
+    </svg>
+    <svg class="plot curves" viewBox="0 0 440 200" role="img" aria-label="Mz and Mxy against time">
+      <line class="axis" x1="36" y1="170" x2="430" y2="170"></line>
+      <line class="axis" x1="36" y1="170" x2="36" y2="16"></line>
+      <line class="grid" x1="36" y1="20" x2="430" y2="20"></line>
+      <text x="30" y="24" text-anchor="end">
+        M₀
+      </text>
+      <text x="30" y="174" text-anchor="end">
+        0
+      </text>
+      <g class="ticks"></g>
+      <path class="c-z"></path>
+      <path class="c-xy"></path>
+      <text class="lab-z" text-anchor="end">
+        Mz, T1
+      </text>
+      <text class="lab-xy">Mxy, T2</text>
+      <line class="cursor" y1="16" y2="170"></line>
+    </svg>
+  </div>
+  <div class="fig-controls">
+    {tissues.map((t, i) => (
+      <button class="chip tissue" type="button" data-key={t.key} aria-pressed={i === 1}>
+        {t.name}
+      </button>
+    ))}
+    <button class="chip play" type="button">
+      ▶ Play
+    </button>
+  </div>
+  <div class="fig-controls">
+    <label>
+      Time since the pulse <input type="range" min="0" max="1000" step="1" value="150" />
+      <output class="now"></output>
+    </label>
+  </div>
+  <div class="readouts">
+    <div class="readout">
+      <span>Mz (T1)</span>
+      <strong class="mz"></strong>
+    </div>
+    <div class="readout">
+      <span>Mxy (T2)</span>
+      <strong class="mxy"></strong>
+    </div>
+    <div class="readout">
+      <span>Length of M</span>
+      <strong class="len"></strong>
+    </div>
+    <div class="readout">
+      <span>T1 / T2</span>
+      <strong class="ratio"></strong>
+    </div>
+  </div>
+  {caption && <figcaption class="fig-caption">{caption}</figcaption>}
+</figure>
+
+<style>
+  .rx-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 13rem) 1fr;
+    gap: 1rem;
+    align-items: center;
+  }
+  text,
+  .ticks :global(text) {
+    fill: var(--muted);
+    font-size: 12px;
+    font-family: var(--font);
+  }
+  .axis {
+    stroke: var(--faint);
+  }
+  .grid {
+    stroke: var(--line);
+    stroke-dasharray: 3 4;
+  }
+  .circle {
+    fill: none;
+    stroke: var(--line);
+    stroke-width: 1.5;
+    stroke-dasharray: 4 5;
+  }
+  .path {
+    fill: none;
+    stroke: var(--accent);
+    stroke-opacity: 0.35;
+    stroke-width: 2;
+  }
+  .m {
+    stroke: var(--accent);
+    stroke-width: 4;
+    stroke-linecap: round;
+  }
+  .tip {
+    fill: var(--accent);
+  }
+  .c-z,
+  .c-xy {
+    fill: none;
+    stroke-width: 2.5;
+  }
+  .c-z {
+    stroke: var(--accent);
+  }
+  .c-xy {
+    stroke: var(--warm);
+  }
+  .lab-z {
+    fill: var(--accent);
+    font-weight: 600;
+  }
+  .lab-xy {
+    fill: var(--warm);
+    font-weight: 600;
+  }
+  .cursor {
+    stroke: var(--fg);
+    stroke-width: 1.2;
+  }
+  @media (max-width: 560px) {
+    .rx-grid {
+      grid-template-columns: 1fr;
+    }
+    .vec {
+      max-width: 10rem;
+      margin-inline: auto;
+    }
+  }
+</style>
+
+<script>
+  import { animate } from "../scripts/animate";
+  import type { Tissue } from "../lib/tissues";
+
+  const L = 36;
+  const R = 430;
+  const T = 20;
+  const B = 170;
+  const NS = "http://www.w3.org/2000/svg";
+
+  for (const fig of document.querySelectorAll<HTMLElement>(".relaxation")) {
+    const tissues: Tissue[] = JSON.parse(fig.dataset.tissues!);
+    const slider = fig.querySelector<HTMLInputElement>("input")!;
+    const play = fig.querySelector<HTMLButtonElement>(".play")!;
+    const chips = [...fig.querySelectorAll<HTMLButtonElement>(".tissue")];
+    let tissue = tissues[1];
+    let playing = false;
+
+    const span = () => 5 * tissue.t1; // ms shown
+    const x = (ms: number) => L + ((R - L) * ms) / span();
+    const y = (m: number) => B - (B - T) * m;
+    const mz = (ms: number) => 1 - Math.exp(-ms / tissue.t1);
+    const mxy = (ms: number) => Math.exp(-ms / tissue.t2);
+    const fmt = (ms: number) =>
+      ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`;
+
+    const curves = () => {
+      let dz = "";
+      let dxy = "";
+      let dv = "";
+      for (let i = 0; i <= 300; i++) {
+        // Denser sampling near zero, where Mxy falls fast.
+        const ms = span() * (i / 300) ** 2;
+        dz += `${i ? "L" : "M"}${x(ms).toFixed(1)},${y(mz(ms)).toFixed(1)}`;
+        dxy += `${i ? "L" : "M"}${x(ms).toFixed(1)},${y(mxy(ms)).toFixed(1)}`;
+        dv += `${i ? "L" : "M"}${(150 * mxy(ms)).toFixed(1)},${(-150 * mz(ms)).toFixed(1)}`;
+      }
+      fig.querySelector(".c-z")!.setAttribute("d", dz);
+      fig.querySelector(".c-xy")!.setAttribute("d", dxy);
+      fig.querySelector(".path")!.setAttribute("d", dv);
+      const lz = fig.querySelector(".lab-z")!;
+      lz.setAttribute("x", String(R));
+      lz.setAttribute("y", String(T - 6));
+      const lxy = fig.querySelector(".lab-xy")!;
+      const at = Math.min(span() * 0.5, tissue.t2 * 1.2);
+      lxy.setAttribute("x", String(x(at) + 6));
+      lxy.setAttribute("y", String(y(mxy(at)) - 6));
+      // Five ticks, one per T1.
+      const ticks = fig.querySelector(".ticks")!;
+      ticks.replaceChildren();
+      for (let k = 0; k <= 5; k++) {
+        const t = document.createElementNS(NS, "text");
+        t.setAttribute("x", String(x(k * tissue.t1)));
+        t.setAttribute("y", String(B + 18));
+        t.setAttribute("text-anchor", "middle");
+        t.textContent = fmt(k * tissue.t1);
+        ticks.append(t);
+      }
+      fig.querySelector(".ratio")!.textContent = `${(tissue.t1 / tissue.t2).toFixed(1)}×`;
+    };
+
+    const at = () => {
+      // The slider is quadratic in time, to give the fast T2 decay room.
+      const ms = (Number(slider.value) / 1000) ** 2 * span();
+      const z = mz(ms);
+      const t = mxy(ms);
+      const c = fig.querySelector(".cursor")!;
+      c.setAttribute("x1", x(ms).toFixed(1));
+      c.setAttribute("x2", x(ms).toFixed(1));
+      const m = fig.querySelector(".m")!;
+      m.setAttribute("x2", (150 * t).toFixed(1));
+      m.setAttribute("y2", (-150 * z).toFixed(1));
+      const tip = fig.querySelector(".tip")!;
+      tip.setAttribute("cx", (150 * t).toFixed(1));
+      tip.setAttribute("cy", (-150 * z).toFixed(1));
+      fig.querySelector(".now")!.textContent = fmt(ms);
+      fig.querySelector(".mz")!.textContent = `${Math.round(z * 100)} %`;
+      fig.querySelector(".mxy")!.textContent = `${Math.round(t * 100)} %`;
+      fig.querySelector(".len")!.textContent = `${Math.round(Math.hypot(z, t) * 100)} %`;
+    };
+
+    const stop = () => {
+      playing = false;
+      play.textContent = "▶ Play";
+    };
+
+    const live = animate(fig, (dt) => {
+      if (!playing) return;
+      // The whole span in about 8 s; the quadratic slider makes the start slow.
+      const next = Number(slider.value) + dt * 125;
+      slider.value = String(Math.min(1000, next));
+      if (next >= 1000) stop();
+      at();
+    });
+    if (!live) play.hidden = true;
+
+    play.addEventListener("click", () => {
+      if (playing) return stop();
+      playing = true;
+      play.textContent = "❚❚ Pause";
+      if (Number(slider.value) >= 1000) slider.value = "0";
+    });
+    slider.addEventListener("input", () => {
+      stop();
+      at();
+    });
+    chips.forEach((b) =>
+      b.addEventListener("click", () => {
+        tissue = tissues.find((t) => t.key === b.dataset.key)!;
+        chips.forEach((o) => o.setAttribute("aria-pressed", String(o === b)));
+        curves();
+        at();
+      }),
+    );
+    curves();
+    at();
+  }
+</script>

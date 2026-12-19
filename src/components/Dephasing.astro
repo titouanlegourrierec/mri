@@ -1,0 +1,298 @@
+---
+/**
+ * Spins falling out of step, seen from above the transverse plane in the
+ * rotating frame, with the signal the coil records on the right.
+ *
+ * Two causes, modelled separately:
+ * - spin-spin interactions: each spin's phase takes small random steps,
+ *   chosen so that the sum decays as exp(-t / T2). Random, so a 180° pulse
+ *   cannot undo it;
+ * - field inhomogeneity: each spin keeps a fixed frequency offset, drawn
+ *   from a Cauchy distribution of width w (evenly spaced quantiles, not
+ *   random), so the sum decays as exp(-w t) and 1 / T2* = 1 / T2 + w.
+ *   Fixed, so a 180° pulse, which mirrors every phase, makes the spins
+ *   meet again: an echo.
+ *
+ * Slow motion: T2 is a few seconds of screen time, and the coil's carrier
+ * a couple of turns a second. Only the transverse plane is modelled.
+ */
+interface Props {
+  caption?: string;
+}
+
+const { caption } = Astro.props;
+---
+
+<figure class="fig wide dephasing">
+  <canvas
+    role="img"
+    aria-label="Spins fanning out in the transverse plane, and the signal they give"
+  ></canvas>
+  <div class="fig-controls">
+    <button class="chip go" type="button" data-p="90">
+      90° pulse
+    </button>
+    <button class="chip go" type="button" data-p="180">
+      180° pulse
+    </button>
+    <label>
+      Field inhomogeneity <input type="range" min="0" max="10" step="1" value="4" />
+      <output class="dB"></output>
+    </label>
+  </div>
+  <div class="readouts">
+    <div class="readout">
+      <span>Signal now</span>
+      <strong class="now"></strong>
+    </div>
+    <div class="readout">
+      <span>T2* as a share of T2</span>
+      <strong class="ratio"></strong>
+    </div>
+  </div>
+  {caption && <figcaption class="fig-caption">{caption}</figcaption>}
+</figure>
+
+<style>
+  .go {
+    font-weight: 600;
+  }
+  .go[data-p="90"] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--bg);
+  }
+</style>
+
+<script>
+  import { animate, fitCanvas, token } from "../scripts/animate";
+
+  const N = 240; // spins in the sum
+  const SHOWN = 8; // draw one spin in SHOWN
+  const T2 = 4; // screen seconds
+  const W_STEP = 0.18; // inhomogeneity per slider step, 1 / screen seconds
+  const CARRIER = 1.4; // turns per screen second, for the coil's trace
+  const WINDOW = 6; // seconds of trace
+  const RATE = 60;
+  const NARROW = 520;
+
+  // Cauchy quantiles: evenly spaced, so the decay is smooth, not noisy.
+  // Interleaved so that the drawn subset spans the whole distribution.
+  const quantile = Array.from({ length: N }, (_, i) => {
+    const j = (i % SHOWN) * (N / SHOWN) + Math.floor(i / SHOWN);
+    return Math.tan(Math.PI * ((j + 0.5) / N - 0.5));
+  });
+
+  const gauss = () => {
+    const u = 1 - Math.random();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * Math.random());
+  };
+
+  for (const fig of document.querySelectorAll<HTMLElement>(".dephasing")) {
+    const canvas = fig.querySelector("canvas")!;
+    const slider = fig.querySelector<HTMLInputElement>("input")!;
+    // Phases from y, and an amplitude that is 0 before the first pulse.
+    const phase = new Float64Array(N);
+    let amp = 0;
+    let since = 0; // seconds since the last 90° pulse
+    let carrier = 0;
+    let carry = 0;
+    const trace: number[] = [];
+    const marks: { at: number; label: string }[] = []; // pulses, in trace samples
+
+    const w = () => Number(slider.value) * W_STEP;
+
+    const sum = () => {
+      let sx = 0;
+      let sy = 0;
+      for (let i = 0; i < N; i++) {
+        sx += Math.sin(phase[i]);
+        sy += Math.cos(phase[i]);
+      }
+      return [(amp * sx) / N, (amp * sy) / N];
+    };
+
+    const step = (dt: number) => {
+      const width = w();
+      const sigma = Math.sqrt((2 * dt) / T2);
+      for (let i = 0; i < N; i++) {
+        // Offsets are capped, so a few far-out spins do not spin wildly.
+        const off = Math.max(-8, Math.min(8, quantile[i])) * width;
+        phase[i] += off * dt + sigma * gauss();
+      }
+      since += dt;
+      carrier += 2 * Math.PI * CARRIER * dt;
+      carry += dt * RATE;
+      while (carry >= 1) {
+        carry -= 1;
+        const [sx, sy] = sum();
+        // The coil sees the lab-frame x part: the rotating frame turned by the carrier.
+        trace.push(sx * Math.cos(carrier) + sy * Math.sin(carrier));
+        if (trace.length > WINDOW * RATE) {
+          trace.shift();
+          marks.forEach((m) => (m.at -= 1));
+        }
+      }
+      while (marks.length && marks[0].at < 0) marks.shift();
+    };
+
+    const draw = () => {
+      const ctx = view.ctx;
+      const W = view.width();
+      const H = view.height();
+      const accent = token(fig, "--accent");
+      const faint = token(fig, "--faint");
+      const line = token(fig, "--line");
+      const muted = token(fig, "--muted");
+      const warm = token(fig, "--warm");
+      ctx.clearRect(0, 0, W, H);
+      ctx.lineCap = "round";
+      ctx.font = "12px ui-sans-serif, system-ui, sans-serif";
+
+      // The transverse plane, from above.
+      const narrow = W < NARROW;
+      const cx = narrow ? W / 2 : W * 0.2;
+      const cy = narrow ? H * 0.28 : H / 2;
+      const r = narrow ? Math.min(W * 0.36, H * 0.23) : Math.min(W * 0.17, H * 0.42);
+      ctx.strokeStyle = line;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = faint;
+      ctx.fillText("transverse plane, from above", cx - r, cy + r + 18);
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 1.5;
+      ctx.globalAlpha = 0.45 * amp;
+      for (let i = 0; i < N; i += SHOWN) {
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + Math.sin(phase[i]) * r * 0.92, cy - Math.cos(phase[i]) * r * 0.92);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+      const [sx, sy] = sum();
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + sx * r, cy - sy * r);
+      ctx.stroke();
+      ctx.fillStyle = accent;
+      ctx.beginPath();
+      ctx.arc(cx + sx * r, cy - sy * r, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // The signal, with its T2 and T2* envelopes from the last 90° pulse.
+      const x0 = narrow ? 6 : W * 0.42;
+      const x1 = W - 8;
+      const mid = narrow ? H * 0.8 : H * 0.5;
+      const a = narrow ? H * 0.12 : H * 0.38;
+      const n = WINDOW * RATE;
+      const px = (i: number) => x1 - ((trace.length - 1 - i) / n) * (x1 - x0);
+      ctx.strokeStyle = line;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x0, mid);
+      ctx.lineTo(x1, mid);
+      ctx.stroke();
+      ctx.fillStyle = faint;
+      ctx.fillText("signal in the coil", x0, mid - a - 8);
+      ctx.textAlign = "right";
+      ctx.fillText("now", x1, mid + a + 16);
+      ctx.textAlign = "start";
+
+      if (amp > 0) {
+        const env = (rate: number, colour: string, label: string) => {
+          ctx.strokeStyle = colour;
+          ctx.fillStyle = colour;
+          ctx.setLineDash([4, 4]);
+          ctx.lineWidth = 1.2;
+          const start = Math.max(0, trace.length - 1 - Math.round(since * RATE));
+          for (const sign of [1, -1]) {
+            ctx.beginPath();
+            for (let i = start; i < trace.length; i++) {
+              const t = (i - (trace.length - 1 - since * RATE)) / RATE;
+              const yv = mid - sign * a * Math.exp(-t * rate);
+              if (i === start) ctx.moveTo(px(i), yv);
+              else ctx.lineTo(px(i), yv);
+            }
+            ctx.stroke();
+          }
+          ctx.setLineDash([]);
+          const tl = Math.min(since, 0.9 / rate);
+          const i = trace.length - 1 - (since - tl) * RATE;
+          ctx.fillText(label, px(i) + 4, mid - a * Math.exp(-tl * rate) - 5);
+        };
+        env(1 / T2, muted, "T2");
+        if (w() > 0) env(1 / T2 + w(), warm, "T2*");
+      }
+
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      trace.forEach((s, i) => {
+        if (i) ctx.lineTo(px(i), mid - s * a);
+        else ctx.moveTo(px(i), mid - s * a);
+      });
+      ctx.stroke();
+      ctx.fillStyle = muted;
+      for (const m of marks) {
+        ctx.fillRect(px(m.at) - 0.5, mid - a - 2, 1, 2 * a + 4);
+        ctx.fillText(m.label, px(m.at) + 3, mid + a);
+      }
+
+      fig.querySelector(".now")!.textContent = `${Math.round(Math.hypot(sx, sy) * 100)} %`;
+    };
+
+    const view = fitCanvas(
+      canvas,
+      (width) => (width < NARROW ? 1.2 : 0.42),
+      () => draw(),
+    );
+
+    const showW = () => {
+      const v = Number(slider.value);
+      fig.querySelector(".dB")!.textContent = v
+        ? v < 4
+          ? "low"
+          : v < 8
+            ? "medium"
+            : "high"
+        : "none";
+      fig.querySelector(".ratio")!.textContent =
+        `${Math.round((100 * (1 / T2)) / (1 / T2 + w()))} %`;
+    };
+
+    const live = animate(fig, (dt) => {
+      step(dt);
+      draw();
+    });
+
+    const pulse = (p: string) => {
+      if (p === "90") {
+        phase.fill(0);
+        amp = 1;
+        since = 0;
+      } else if (amp > 0) {
+        // A 180° pulse about y mirrors every phase.
+        for (let i = 0; i < N; i++) phase[i] = -phase[i];
+      }
+      marks.push({ at: trace.length - 1, label: `${p}°` });
+      if (!live) {
+        // A still: run on to where the result shows, the echo for a 180°.
+        const run = p === "90" ? 1.5 : since;
+        for (let i = 0; i < run * RATE; i++) step(1 / RATE);
+        draw();
+      }
+    };
+
+    fig
+      .querySelectorAll<HTMLButtonElement>(".go")
+      .forEach((b) => b.addEventListener("click", () => pulse(b.dataset.p!)));
+    slider.addEventListener("input", showW);
+    showW();
+    // Start with a pulse, so the figure plays as soon as it is on screen.
+    pulse("90");
+    draw();
+  }
+</script>

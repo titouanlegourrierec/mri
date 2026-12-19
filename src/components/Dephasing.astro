@@ -264,7 +264,9 @@ const { caption } = Astro.props;
     };
 
     const live = animate(fig, (dt) => {
-      step(dt);
+      // Small steps, so the trace stays smooth when frames come slowly.
+      const n = Math.ceil(dt * RATE);
+      for (let i = 0; i < n; i++) step(dt / n);
       draw();
     });
 

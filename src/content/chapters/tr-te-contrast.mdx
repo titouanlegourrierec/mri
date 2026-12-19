@@ -120,11 +120,15 @@ Try the three classic settings below, then move off them.
 
 <Weighting caption="The signal equation in two stages, for typical brain tissues and fat at 1.5 T. Left, each tissue recovers towards its own proton density until the pulse at TR. Right, on a shorter time axis, what that pulse tipped decays until the echo at TE. The squares are the grey levels an image would show, scaled so that the brightest tissue is white." />
 
-| Image          | TR                      | TE              | Bright                        | Dark         |
-| -------------- | ----------------------- | --------------- | ----------------------------- | ------------ |
-| T1-weighted    | short, about 400–700 ms | short, 10–20 ms | fat; white matter above grey  | fluid        |
-| Proton density | long, over 2000 ms      | short, 10–30 ms | tissues with the most protons | air, bone    |
-| T2-weighted    | long, over 2000 ms      | long, 80–120 ms | fluid, oedema                 | white matter |
+| Image          | TR                      | TE              | Bright                       | Dark         |
+| -------------- | ----------------------- | --------------- | ---------------------------- | ------------ |
+| T1-weighted    | short, about 400–700 ms | short, 10–20 ms | fat; white matter above grey | fluid        |
+| Proton density | long, over 2000 ms      | short, 10–30 ms | fat, oedema, grey matter     | air, bone    |
+| T2-weighted    | long, over 2000 ms      | long, 80–120 ms | fluid, oedema                | white matter |
+
+The proton-density image is never pure. CSF has the most protons, but its $T_1$ is about 4 s, so a
+TR of 3 s leaves it only half recovered: it comes out a little darker than brain, as in the figure.
+Showing its true proton density would take a TR of 15 to 20 s, far too slow for a scan.
 
 <Deeper title="The TR and TE that bring out two tissues the most">
 

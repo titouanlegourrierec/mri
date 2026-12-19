@@ -35,7 +35,7 @@ export const weighting = (tr: number, te: number) => {
   if (tr <= 1000 && te <= 30) return "Short TR, short TE: T1-weighted. Short T1 is bright.";
   if (tr >= 2000 && te >= 70) return "Long TR, long TE: T2-weighted. Long T2 is bright.";
   if (tr >= 2000 && te <= 30)
-    return "Long TR, short TE: proton-density weighted. More protons, more signal.";
+    return "Long TR, short TE: proton-density weighted, except for fluid, which recovers too slowly.";
   if (tr <= 1000 && te >= 70) return "Short TR and long TE: little signal, and mixed contrast.";
   return "In between: the contrast mixes T1, T2 and proton density.";
 };

@@ -220,7 +220,7 @@ const tissues = ["fat", "wm", "gm", "csf"].map((k) => TISSUES[k]);
         const t = document.createElementNS(NS, "text");
         t.setAttribute("x", String(x(k * tissue.t1)));
         t.setAttribute("y", String(B + 18));
-        t.setAttribute("text-anchor", "middle");
+        t.setAttribute("text-anchor", k === 5 ? "end" : "middle");
         t.textContent = fmt(k * tissue.t1);
         ticks.append(t);
       }

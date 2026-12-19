@@ -20,22 +20,22 @@ make build    # the static site, in dist/
 
 ## Layout
 
-| Path                   | What it holds                             |
-| ---------------------- | ----------------------------------------- |
-| `src/content/docs/`    | the pages, one Markdown or MDX file each  |
-| `src/components/`      | interactive figures, used from MDX pages  |
-| `src/styles/theme.css` | colours and small style adjustments       |
-| `src/assets/`          | images processed at build time (the logo) |
-| `public/`              | files copied as they are (the favicon)    |
-| `astro.config.mjs`     | site settings and the sidebar             |
+| Path                     | What it holds                                        |
+| ------------------------ | ---------------------------------------------------- |
+| `src/content/chapters/`  | the chapters, one MDX file each                      |
+| `src/content.config.ts`  | the chapters' front matter: title, order, brief, ... |
+| `src/pages/`             | the home page, the chapter template and the 404 page |
+| `src/layouts/Base.astro` | the page shell: top bar, footer, reading progress    |
+| `src/components/`        | interactive figures and blocks, used from the MDX    |
+| `src/scripts/animate.ts` | the animation loop and canvas helpers figures share  |
+| `src/styles/global.css`  | the whole look: colour tokens, type, figure controls |
+| `public/`                | files copied as they are (the favicon)               |
 
-The guide is a series of chapters, one page each in
-`src/content/docs/chapters/`. To add one, create the next page there with
-`sidebar.order` and `sidebar.label` ("2. Title") in its front matter, and list
-it on the home page (`src/content/docs/index.mdx`). The sidebar picks it up on
-its own.
-Equations are written in LaTeX between `$...$` or `$$...$$` and rendered at
-build time with KaTeX.
+To add a chapter, create the next file in `src/content/chapters/` with its
+`order`, `minutes` and `brief` (the key points shown under its title) in
+the front matter. The home page and the previous and next links pick it up
+on their own. Equations are written in LaTeX between `$...$` or `$$...$$`
+and rendered at build time with KaTeX.
 
 ## Publishing
 
@@ -44,4 +44,4 @@ Every push to `main` is checked, built and published to GitHub Pages by
 published.
 
 Built with [Astro](https://astro.build) and
-[Starlight](https://starlight.astro.build).
+[KaTeX](https://katex.org), with no client-side framework.

@@ -5,7 +5,8 @@ this file has what is easy to get wrong.
 
 ## What this is
 
-A static explainer of MRI, built with Astro and Starlight, published by
+A static, interactive explainer of MRI, built with plain Astro and MDX (no
+docs framework, on purpose: the owner found Starlight's look dated), published by
 GitHub Pages at `https://titouanlegourrierec.github.io/mri/`, a project site
 under the owner's personal site (`titouanlegourrierec/titouanlegourrierec.github.io`).
 
@@ -18,22 +19,20 @@ under the owner's personal site (`titouanlegourrierec/titouanlegourrierec.github
   `always`, so links end in `/`.
 - Run `make check` and `make build` before committing; CI runs the same.
 - Interactive figures are Astro components in `src/components/`, used from
-  `.mdx` pages. Follow `Precession.astro`: a `<figure>` with a caption, a
-  script that only touches its own element, colours from Starlight's CSS
-  variables (so light and dark themes both work), and a still frame under
-  `prefers-reduced-motion`.
+  the MDX. Follow `Precession.astro`: a `<figure class="fig">` with a
+  caption, a script that only touches its own element, colours from the
+  tokens of `src/styles/global.css` (never raw colours, so the dark scheme
+  works), the loop from `src/scripts/animate.ts` (paused off screen) and a
+  still frame under `prefers-reduced-motion`. Add a figure only where moving
+  something teaches more than a picture would.
 - Equations are KaTeX, rendered at build time. Do not add a client-side math
   library.
-- A chapter is one page in `src/content/docs/chapters/`, numbered in its
-  `sidebar.label` and ordered by `sidebar.order`, and listed on the home
-  page. Chapter 1 sets the pattern: a short overview, sections, then "Key
-  points", "Check your understanding" (questions as bold numbers, each
-  answer in a `<details>`, not inside a Markdown list, which Prettier
-  breaks in MDX) and "Further reading".
+- A chapter is one MDX file in `src/content/chapters/`; its front matter
+  is checked by `src/content.config.ts`. Its `brief` is what a reader must
+  remember, shown first: keep it to 3 to 5 short sentences.
 - Chapters may follow a textbook's outline, but the prose and figures are
   original: never copy a book's text, tables or figures. Credit the source
   under "Further reading".
-- The look is deliberately plain (`src/styles/theme.css`): one accent colour,
-  hairlines rather than fills or shadows. Figures are framed by a hairline
-  box, like the others.
+- The look is minimal and modern: one reading column, system fonts, one
+  accent, no sidebar. Light and dark follow the visitor's setting.
 - Unfinished content is marked `TODO`.

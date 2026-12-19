@@ -1,0 +1,233 @@
+---
+import { getCollection, render } from "astro:content";
+import Base from "../../layouts/Base.astro";
+import { url } from "../../lib/url";
+
+export async function getStaticPaths() {
+  const chapters = (await getCollection("chapters")).sort((a, b) => a.data.order - b.data.order);
+  return chapters.map((chapter, i) => ({
+    params: { slug: chapter.id },
+    props: { chapter, prev: chapters[i - 1], next: chapters[i + 1] },
+  }));
+}
+
+const { chapter, prev, next } = Astro.props;
+const { Content, headings } = await render(chapter);
+const sections = headings.filter((h) => h.depth === 2);
+---
+
+<Base title={chapter.data.title} description={chapter.data.description} progress>
+  <article>
+    <header class="prose head">
+      <p class="eyebrow">
+        Chapter {chapter.data.order} · {chapter.data.minutes} min read
+      </p>
+      <h1>{chapter.data.title}</h1>
+      <p class="lead">{chapter.data.description}</p>
+    </header>
+
+    <section class="prose" aria-labelledby="brief-title">
+      <div class="brief">
+        <h2 id="brief-title">In brief</h2>
+        <ol>
+          {chapter.data.brief.map((point) => (
+            <li>{point}</li>
+          ))}
+        </ol>
+      </div>
+    </section>
+
+    {sections.length > 2 && (
+      <nav class="toc" aria-label="Sections">
+        <ol>
+          {sections.map((h) => (
+            <li>
+              <a href={`#${h.slug}`}>{h.text}</a>
+            </li>
+          ))}
+        </ol>
+      </nav>
+    )}
+
+    <div class="prose content">
+      <Content />
+    </div>
+
+    <nav class="prose pager" aria-label="Chapters">
+      {prev ? (
+        <a href={url(`chapters/${prev.id}/`)}>
+          <span>← Previous</span>
+          {prev.data.title}
+        </a>
+      ) : (
+        <a href={url()}>
+          <span>← Home</span>
+          All chapters
+        </a>
+      )}
+      {next && (
+        <a class="next" href={url(`chapters/${next.id}/`)}>
+          <span>Next →</span>
+          {next.data.title}
+        </a>
+      )}
+    </nav>
+  </article>
+</Base>
+
+<style>
+  .head {
+    padding-top: 4.5rem;
+  }
+  .eyebrow {
+    margin: 0;
+    color: var(--accent);
+    font-size: 0.85rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  h1 {
+    margin: 0.5rem 0 0;
+    font-size: clamp(2.3rem, 5vw, 3.25rem);
+    line-height: 1.05;
+    font-weight: 700;
+    letter-spacing: -0.035em;
+  }
+  .lead {
+    margin-top: 1rem;
+    color: var(--muted);
+    font-size: 1.2rem;
+    line-height: 1.55;
+  }
+  .brief {
+    margin-top: 2.5rem;
+    padding: 1.5rem 1.6rem;
+    border-radius: var(--radius);
+    background: var(--accent-soft);
+  }
+  .brief h2 {
+    margin: 0 0 0.75rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .brief ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: brief;
+  }
+  .brief li {
+    position: relative;
+    padding-left: 2rem;
+    font-weight: 500;
+    line-height: 1.5;
+    counter-increment: brief;
+  }
+  .brief li + li {
+    margin-top: 0.6rem;
+  }
+  .brief li::before {
+    content: counter(brief);
+    position: absolute;
+    left: 0;
+    top: 0.1em;
+    width: 1.35rem;
+    height: 1.35rem;
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--bg);
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.35rem;
+    text-align: center;
+  }
+  .content {
+    margin-top: 3rem;
+  }
+  /* The sections, in the left margin from 1200px; hidden below. */
+  .toc {
+    display: none;
+  }
+  @media (min-width: 1200px) {
+    .toc {
+      display: block;
+      position: fixed;
+      top: 7rem;
+      left: max(1.5rem, calc(50vw - var(--column) / 2 - 16rem));
+      width: 12rem;
+      font-size: 0.8rem;
+      line-height: 1.4;
+    }
+    .toc ol {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      border-left: 1px solid var(--line);
+    }
+    .toc a {
+      display: block;
+      padding: 0.3rem 0 0.3rem 0.9rem;
+      margin-left: -1px;
+      border-left: 1px solid transparent;
+      color: var(--faint);
+      text-decoration: none;
+    }
+    .toc a:hover {
+      color: var(--fg);
+    }
+    .toc a.on {
+      color: var(--fg);
+      border-left-color: var(--accent);
+    }
+  }
+  .pager {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-top: 5rem;
+  }
+  .pager a {
+    display: grid;
+    gap: 0.15rem;
+    padding: 1rem 1.2rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    color: var(--fg);
+    text-decoration: none;
+    font-weight: 600;
+  }
+  .pager a:hover {
+    border-color: var(--accent);
+  }
+  .pager span {
+    font-size: 0.8rem;
+    color: var(--muted);
+    font-weight: 400;
+  }
+  .pager .next {
+    margin-left: auto;
+    text-align: right;
+  }
+</style>
+
+<script>
+  /* Highlights the section being read in the margin list: the last heading
+     above a line 30% down the window. */
+  const links = [...document.querySelectorAll<HTMLAnchorElement>(".toc a")];
+  if (links.length) {
+    const targets = links.map((a) => document.getElementById(decodeURIComponent(a.hash.slice(1))));
+    const spy = () => {
+      let on = -1;
+      targets.forEach((t, i) => {
+        if (t && t.getBoundingClientRect().top < innerHeight * 0.3) on = i;
+      });
+      links.forEach((a, i) => a.classList.toggle("on", i === on));
+    };
+    addEventListener("scroll", spy, { passive: true });
+    spy();
+  }
+</script>

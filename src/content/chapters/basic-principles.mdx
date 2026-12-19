@@ -1,14 +1,18 @@
 ---
 title: Basic principles
 description: Radio waves, nuclear spin, the net magnetisation, precession and the Larmor equation, T1 recovery, magnetic susceptibility, and what is inside a scanner.
-sidebar:
-  label: 1. Basic principles
-  order: 1
+order: 1
+minutes: 15
+brief:
+  - MRI listens to the hydrogen nuclei of water and fat, which behave like tiny magnets.
+  - A strong field lines up a few of them per million, enough to make the body a weak magnet.
+  - That magnetisation precesses at the Larmor frequency, 42.58 MHz per tesla.
+  - It builds up with a time constant T1 that differs between tissues, a source of contrast.
 ---
 
-import Precession from "../../../components/Precession.astro";
-import Recovery from "../../../components/Recovery.astro";
-import SpinAlignment from "../../../components/SpinAlignment.astro";
+import Precession from "../../components/Precession.astro";
+import Recovery from "../../components/Recovery.astro";
+import SpinAlignment from "../../components/SpinAlignment.astro";
 
 MRI makes images from a signal that the body itself sends back. Put a patient in a
 strong magnetic field and the hydrogen nuclei in their tissues become, collectively,

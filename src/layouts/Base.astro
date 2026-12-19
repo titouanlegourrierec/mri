@@ -1,0 +1,156 @@
+---
+import "katex/dist/katex.min.css";
+import "../styles/global.css";
+import { url } from "../lib/url";
+
+interface Props {
+  title: string;
+  description: string;
+  /** Shows a reading-progress line under the top bar. */
+  progress?: boolean;
+}
+
+const { title, description, progress = false } = Astro.props;
+const site = "MRI, explained";
+const fullTitle = title === site ? site : `${title} · ${site}`;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" href={url("favicon.svg")} type="image/svg+xml" />
+    <link rel="sitemap" href={url("sitemap-index.xml")} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="article" />
+    <meta property="og:url" content={canonical} />
+  </head>
+  <body>
+    <header class="bar">
+      <a class="brand" href={url()}>
+        <svg viewBox="0 0 32 32" aria-hidden="true">
+          <ellipse cx="16" cy="22" rx="11" ry="4" opacity=".35"></ellipse>
+          <path d="M16 22 L22 6"></path>
+          <circle cx="22" cy="6" r="2.4" class="dot"></circle>
+          <path d="M8.5 19.5 A11 4 0 0 1 23.5 19.5" opacity=".7"></path>
+        </svg>
+        <span>MRI, explained</span>
+      </a>
+      <nav>
+        <a href={url("#chapters")}>Chapters</a>
+        <a href="https://github.com/titouanlegourrierec/mri" aria-label="Source on GitHub">
+          <svg viewBox="0 0 16 16" aria-hidden="true" class="gh">
+            <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"></path>
+          </svg>
+        </a>
+      </nav>
+      {progress && <div class="progress" aria-hidden="true"></div>}
+    </header>
+    <main>
+      <slot />
+    </main>
+    <footer class="foot">
+      <p>
+        MRI, explained · written by
+        <a href="https://titouanlegourrierec.github.io/">Titouan Le Gourrierec</a>
+      </p>
+    </footer>
+  </body>
+</html>
+
+<style>
+  .bar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 3.5rem;
+    padding-inline: max(1.25rem, calc((100vw - 64rem) / 2));
+    background: color-mix(in srgb, var(--bg) 82%, transparent);
+    backdrop-filter: saturate(1.6) blur(14px);
+    -webkit-backdrop-filter: saturate(1.6) blur(14px);
+    border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+  }
+  .brand {
+    display: flex;
+    gap: 0.55rem;
+    align-items: center;
+    color: var(--fg);
+    text-decoration: none;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .brand svg {
+    width: 1.5rem;
+    height: 1.5rem;
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+  .brand .dot {
+    fill: var(--accent);
+    stroke: none;
+  }
+  nav {
+    display: flex;
+    gap: 1.25rem;
+    align-items: center;
+    font-size: 0.9rem;
+  }
+  nav a {
+    color: var(--muted);
+    text-decoration: none;
+  }
+  nav a:hover {
+    color: var(--fg);
+  }
+  .gh {
+    display: block;
+    width: 1.15rem;
+    height: 1.15rem;
+    fill: currentColor;
+  }
+  .progress {
+    position: absolute;
+    left: 0;
+    bottom: -1px;
+    height: 2px;
+    width: 100%;
+    background: var(--accent);
+    transform-origin: left;
+    transform: scaleX(var(--read, 0));
+  }
+  .foot {
+    margin-top: 6rem;
+    padding: 2rem 1.25rem 3rem;
+    border-top: 1px solid var(--line);
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+  .foot a {
+    color: inherit;
+  }
+</style>
+
+<script>
+  const bar = document.querySelector<HTMLElement>(".progress");
+  if (bar) {
+    const update = () => {
+      const max = document.documentElement.scrollHeight - innerHeight;
+      bar.style.setProperty("--read", String(max > 0 ? Math.min(1, scrollY / max) : 0));
+    };
+    addEventListener("scroll", update, { passive: true });
+    addEventListener("resize", update);
+    update();
+  }
+</script>

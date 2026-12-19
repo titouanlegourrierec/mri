@@ -79,7 +79,7 @@ const arrow = (p: { cx: number; cy: number; a: number }) => {
   .spins {
     margin-block: 1.5rem;
     padding: 1rem;
-    border: 1px solid var(--sl-color-hairline);
+    border: 1px solid var(--line);
     border-radius: 0.5rem;
     text-align: center;
   }
@@ -90,23 +90,23 @@ const arrow = (p: { cx: number; cy: number; a: number }) => {
     margin-inline: auto;
   }
   .spin {
-    stroke: var(--sl-color-accent);
+    stroke: var(--accent);
     stroke-width: 2;
   }
   .b0 {
-    stroke: var(--sl-color-gray-3);
+    stroke: var(--muted);
     stroke-width: 1.5;
   }
   .head {
     fill: context-stroke;
   }
   text {
-    fill: var(--sl-color-gray-3);
+    fill: var(--muted);
     font-size: 11px;
   }
   figcaption {
     margin-top: 0.5rem;
-    color: var(--sl-color-gray-3);
-    font-size: var(--sl-text-sm);
+    color: var(--muted);
+    font-size: 0.875rem;
   }
 </style>

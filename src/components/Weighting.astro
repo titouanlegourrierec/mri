@@ -1,0 +1,299 @@
+---
+/**
+ * The signal equation, S = PD (1 - exp(-TR / T1)) exp(-TE / T2), drawn as
+ * two consecutive stages for four tissues: on the left, the recovery of
+ * Mz (scaled by proton density) up to the next pulse at TR; on the right,
+ * on its own, shorter time axis, the decay of what that pulse tipped, up
+ * to the echo at TE. The squares show each tissue's grey level, scaled so
+ * that the brightest is white, as a scanner's display would.
+ */
+import { TISSUES } from "../lib/tissues";
+
+interface Props {
+  caption?: string;
+}
+
+const { caption } = Astro.props;
+const tissues = ["fat", "wm", "gm", "csf"].map((k) => TISSUES[k]);
+const presets = [
+  { name: "T1-weighted", tr: 500, te: 15 },
+  { name: "Proton density", tr: 3000, te: 15 },
+  { name: "T2-weighted", tr: 4000, te: 100 },
+];
+// Plot geometry, in viewBox units; shared with the script through data-*.
+const G = { a0: 40, a1: 318, b0: 16, b1: 286, top: 30, bot: 200, trMax: 5000, teMax: 250 };
+---
+
+<figure
+  class="fig wide weighting"
+  data-tissues={JSON.stringify(tissues)}
+  data-g={JSON.stringify(G)}
+>
+  <div class="panels">
+    <svg class="plot" viewBox="0 0 330 236" role="img" aria-label="Recovery of Mz up to TR">
+      <line class="axis" x1={G.a0} y1={G.bot} x2={G.a1} y2={G.bot}></line>
+      <line class="axis" x1={G.a0} y1={G.bot} x2={G.a0} y2={G.top}></line>
+      <text x={G.a0} y={G.top - 12}>
+        Recovery of Mz, until the pulse at TR
+      </text>
+      <text x={G.a0 - 8} y={G.top + 4} text-anchor="end">
+        M₀
+      </text>
+      <text x={G.a0 - 8} y={G.bot + 4} text-anchor="end">
+        0
+      </text>
+      {[0, 1, 2, 3, 4, 5].map((s) => (
+        <text x={G.a0 + ((G.a1 - G.a0) * s * 1000) / G.trMax} y={G.bot + 18} text-anchor="middle">
+          {s} s
+        </text>
+      ))}
+      {tissues.map((t) => (
+        <g class={t.key}>
+          <path class="rec" />
+          <circle class="at-tr" r="3.5" />
+        </g>
+      ))}
+      <line class="mark tr-line" y1={G.top - 4} y2={G.bot}></line>
+      <text class="mark-t tr-t" y={G.bot - 6}>
+        TR
+      </text>
+    </svg>
+    <svg
+      class="plot"
+      viewBox="0 0 300 236"
+      role="img"
+      aria-label="Decay of what was tipped, up to TE"
+    >
+      <line class="axis" x1={G.b0} y1={G.bot} x2={G.b1} y2={G.bot}></line>
+      <line class="axis" x1={G.b0} y1={G.bot} x2={G.b0} y2={G.top}></line>
+      <text x={G.b0} y={G.top - 12}>
+        Decay after it, until the echo at TE
+      </text>
+      {[0, 100, 200].map((ms) => (
+        <text x={G.b0 + ((G.b1 - G.b0) * ms) / G.teMax} y={G.bot + 18} text-anchor="middle">
+          {ms} ms
+        </text>
+      ))}
+      {tissues.map((t) => (
+        <g class={t.key}>
+          <path class="dec" />
+          <circle class="at-te" r="4.5" />
+        </g>
+      ))}
+      <line class="mark te-line" y1={G.top - 4} y2={G.bot}></line>
+      <text class="mark-t te-t" y={G.bot - 6}>
+        TE
+      </text>
+    </svg>
+  </div>
+  <div class="fig-controls">
+    <label>
+      TR <input class="tr" type="range" min="100" max="5000" step="50" value="500" />
+      <output class="tr-v"></output>
+    </label>
+    <label>
+      TE <input class="te" type="range" min="5" max="250" step="5" value="15" />
+      <output class="te-v"></output>
+    </label>
+  </div>
+  <div class="fig-controls">
+    {presets.map((p) => (
+      <button class="chip preset" type="button" data-tr={p.tr} data-te={p.te}>
+        {p.name}
+      </button>
+    ))}
+  </div>
+  <div class="tiles">
+    {tissues.map((t) => (
+      <div class:list={["tile", t.key]} data-key={t.key}>
+        <div class="square" />
+        <span class="name">{t.name}</span>
+        <span class="val" />
+      </div>
+    ))}
+  </div>
+  <p class="verdict"></p>
+  {caption && <figcaption class="fig-caption">{caption}</figcaption>}
+</figure>
+
+<style>
+  text {
+    fill: var(--muted);
+    font-size: 12px;
+    font-family: var(--font);
+  }
+  .axis {
+    stroke: var(--faint);
+  }
+  .panels {
+    display: grid;
+    grid-template-columns: 330fr 300fr;
+    gap: 0.5rem;
+  }
+  @media (max-width: 560px) {
+    .panels {
+      grid-template-columns: 1fr;
+      gap: 1rem;
+    }
+  }
+  .fat {
+    --c: var(--warm);
+  }
+  .wm {
+    --c: var(--accent);
+  }
+  .gm {
+    --c: var(--good);
+  }
+  .csf {
+    --c: var(--muted);
+  }
+  .rec,
+  .dec {
+    fill: none;
+    stroke: var(--c);
+    stroke-width: 2.2;
+  }
+  .at-tr {
+    fill: var(--c);
+  }
+  .at-te {
+    fill: var(--c);
+    stroke: var(--surface);
+    stroke-width: 1.5;
+  }
+  .mark {
+    stroke: var(--fg);
+    stroke-width: 1.2;
+    stroke-dasharray: 3 3;
+  }
+  .mark-t {
+    fill: var(--fg);
+    font-weight: 700;
+  }
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.75rem;
+    margin-top: 1.25rem;
+  }
+  .tile {
+    display: grid;
+    gap: 0.15rem;
+    font-size: 0.85rem;
+  }
+  .square {
+    aspect-ratio: 2 / 1;
+    border-radius: 10px;
+    background: rgb(var(--g) var(--g) var(--g));
+    border: 1px solid var(--line);
+    margin-bottom: 0.35rem;
+  }
+  .name {
+    font-weight: 600;
+  }
+  .name::before {
+    content: "";
+    display: inline-block;
+    width: 0.6rem;
+    height: 0.6rem;
+    border-radius: 50%;
+    margin-right: 0.4rem;
+    background: var(--c);
+  }
+  .val {
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .verdict {
+    margin-top: 0.9rem;
+    font-weight: 600;
+  }
+  @media (max-width: 560px) {
+    .tiles {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+</style>
+
+<script>
+  import { signal, type Tissue } from "../lib/tissues";
+
+  type Geometry = Record<"a0" | "a1" | "b0" | "b1" | "top" | "bot" | "trMax" | "teMax", number>;
+
+  /** What the settings mostly bring out, for typical tissues. */
+  const verdict = (tr: number, te: number) => {
+    if (tr <= 1000 && te <= 30) return "Short TR, short TE: T1-weighted. Short T1 is bright.";
+    if (tr >= 2000 && te >= 70) return "Long TR, long TE: T2-weighted. Long T2 is bright.";
+    if (tr >= 2000 && te <= 30)
+      return "Long TR, short TE: proton-density weighted. More protons, more signal.";
+    if (tr <= 1000 && te >= 70) return "Short TR and long TE: little signal, and mixed contrast.";
+    return "In between: the contrast mixes T1, T2 and proton density.";
+  };
+
+  for (const fig of document.querySelectorAll<HTMLElement>(".weighting")) {
+    const tissues: Tissue[] = JSON.parse(fig.dataset.tissues!);
+    const g: Geometry = JSON.parse(fig.dataset.g!);
+    const trIn = fig.querySelector<HTMLInputElement>("input.tr")!;
+    const teIn = fig.querySelector<HTMLInputElement>("input.te")!;
+    const presets = [...fig.querySelectorAll<HTMLButtonElement>(".preset")];
+    const xa = (ms: number) => g.a0 + ((g.a1 - g.a0) * ms) / g.trMax;
+    const xb = (ms: number) => g.b0 + ((g.b1 - g.b0) * ms) / g.teMax;
+    const y = (m: number) => g.bot - (g.bot - g.top) * m;
+    const set = (sel: string, attrs: Record<string, number | string>) => {
+      const el = fig.querySelector(sel)!;
+      for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+    };
+
+    const update = () => {
+      const tr = Number(trIn.value);
+      const te = Number(teIn.value);
+      const signals = tissues.map((t) => signal(t, tr, te));
+      const brightest = Math.max(...signals, 1e-6);
+      tissues.forEach((t, i) => {
+        let rec = "";
+        for (let k = 0; k <= 80; k++) {
+          const ms = (tr * k) / 80;
+          rec += `${k ? "L" : "M"}${xa(ms).toFixed(1)},${y(t.pd * (1 - Math.exp(-ms / t.t1))).toFixed(1)}`;
+        }
+        const start = t.pd * (1 - Math.exp(-tr / t.t1));
+        let dec = "";
+        for (let k = 0; k <= 80; k++) {
+          const ms = (g.teMax * k) / 80;
+          dec += `${k ? "L" : "M"}${xb(ms).toFixed(1)},${y(start * Math.exp(-ms / t.t2)).toFixed(1)}`;
+        }
+        set(`g.${t.key} .rec`, { d: rec });
+        set(`g.${t.key} .dec`, { d: dec });
+        set(`g.${t.key} .at-tr`, { cx: xa(tr).toFixed(1), cy: y(start).toFixed(1) });
+        set(`g.${t.key} .at-te`, { cx: xb(te).toFixed(1), cy: y(signals[i]).toFixed(1) });
+        const tile = fig.querySelector<HTMLElement>(`.tile[data-key=${t.key}]`)!;
+        tile.style.setProperty("--g", String(Math.round(10 + 240 * (signals[i] / brightest))));
+        tile.querySelector(".val")!.textContent = `${Math.round(signals[i] * 100)} % of M₀`;
+      });
+      set(".tr-line", { x1: xa(tr), x2: xa(tr) });
+      set(".tr-t", { x: xa(tr) + 4 });
+      set(".te-line", { x1: xb(te), x2: xb(te) });
+      set(".te-t", { x: xb(te) + 4 });
+      fig.querySelector(".tr-v")!.textContent = `${tr} ms`;
+      fig.querySelector(".te-v")!.textContent = `${te} ms`;
+      fig.querySelector(".verdict")!.textContent = verdict(tr, te);
+      presets.forEach((p) =>
+        p.setAttribute(
+          "aria-pressed",
+          String(Number(p.dataset.tr) === tr && Number(p.dataset.te) === te),
+        ),
+      );
+    };
+
+    presets.forEach((p) =>
+      p.addEventListener("click", () => {
+        trIn.value = p.dataset.tr!;
+        teIn.value = p.dataset.te!;
+        update();
+      }),
+    );
+    trIn.addEventListener("input", update);
+    teIn.addEventListener("input", update);
+    update();
+  }
+</script>

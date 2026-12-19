@@ -1,0 +1,210 @@
+---
+/**
+ * A train of 90° pulses, TR apart, and what Mz does in between for two
+ * tissues: it starts from zero after each pulse and grows back with T1, so
+ * the next pulse can only tip what has recovered. The sticks are the
+ * signal each pulse yields, the Mz just before it: equal for the first
+ * pulse, from rest, then lower, and lower still for the tissue with the
+ * longer T1. Proton density is left out here; it comes with the signal
+ * equation.
+ */
+import { TISSUES } from "../lib/tissues";
+
+interface Props {
+  caption?: string;
+}
+
+const { caption } = Astro.props;
+const tissues = [TISSUES.wm, TISSUES.csf];
+const L = 40;
+const R = 630;
+const T = 30;
+const B = 200;
+const SPAN = 8000; // ms
+---
+
+<figure class="fig wide repetition" data-tissues={JSON.stringify(tissues)}>
+  <div class="scroll">
+    <svg class="plot" viewBox="0 0 640 236" role="img" aria-label="Mz during a train of 90° pulses">
+      <line class="axis" x1={L} y1={B} x2={R} y2={B}></line>
+      <line class="axis" x1={L} y1={B} x2={L} y2={T - 6}></line>
+      <line class="grid" x1={L} y1={T} x2={R} y2={T}></line>
+      <text x={L - 8} y={T + 4} text-anchor="end">
+        M₀
+      </text>
+      <text x={L - 8} y={B + 4} text-anchor="end">
+        0
+      </text>
+      {[0, 2, 4, 6, 8].map((s) => (
+        <text x={L + ((R - L) * s * 1000) / SPAN} y={B + 18} text-anchor="middle">
+          {s} s
+        </text>
+      ))}
+      <g class="pulses"></g>
+      {tissues.map((t) => (
+        <path class:list={["curve", t.key]} />
+      ))}
+      <g class="sticks"></g>
+    </svg>
+  </div>
+  <div class="fig-controls">
+    <label>
+      TR <input type="range" min="200" max="4000" step="50" value="1000" />
+      <output class="tr"></output>
+    </label>
+    <span class="legend">
+      {tissues.map((t) => (
+        <span class:list={["key", t.key]}>
+          {t.name}, T1 {t.t1 >= 1000 ? `${t.t1 / 1000} s` : `${t.t1} ms`}
+        </span>
+      ))}
+    </span>
+  </div>
+  <div class="readouts">
+    {tissues.map((t) => (
+      <div class="readout">
+        <span>{t.name}: signal from each pulse after the first</span>
+        <strong class={`sig-${t.key}`} />
+      </div>
+    ))}
+  </div>
+  {caption && <figcaption class="fig-caption">{caption}</figcaption>}
+</figure>
+
+<style>
+  /* On a phone the timeline keeps a readable size and scrolls sideways. */
+  .scroll {
+    overflow-x: auto;
+  }
+  .scroll svg {
+    min-width: 560px;
+  }
+  text,
+  .pulses :global(text) {
+    fill: var(--muted);
+    font-size: 12px;
+    font-family: var(--font);
+  }
+  .axis {
+    stroke: var(--faint);
+  }
+  .grid {
+    stroke: var(--line);
+    stroke-dasharray: 3 4;
+  }
+  .wm {
+    --c: var(--accent);
+  }
+  .csf {
+    --c: var(--muted);
+  }
+  .curve {
+    fill: none;
+    stroke: var(--c);
+    stroke-width: 2.2;
+  }
+  .pulses :global(line) {
+    stroke: var(--warm);
+    stroke-width: 1;
+    stroke-dasharray: 2 3;
+  }
+  .sticks :global(rect) {
+    fill: var(--c);
+    fill-opacity: 0.35;
+  }
+  .sticks :global(.wm) {
+    --c: var(--accent);
+  }
+  .sticks :global(.csf) {
+    --c: var(--muted);
+  }
+  .legend {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+    color: var(--muted);
+  }
+  .key::before {
+    content: "";
+    display: inline-block;
+    width: 0.9rem;
+    height: 3px;
+    margin-right: 0.4rem;
+    vertical-align: middle;
+    background: var(--c);
+  }
+</style>
+
+<script>
+  import type { Tissue } from "../lib/tissues";
+
+  const L = 40;
+  const R = 630;
+  const T = 30;
+  const B = 200;
+  const SPAN = 8000;
+  const NS = "http://www.w3.org/2000/svg";
+  const x = (ms: number) => L + ((R - L) * ms) / SPAN;
+  const y = (m: number) => B - (B - T) * m;
+
+  for (const fig of document.querySelectorAll<HTMLElement>(".repetition")) {
+    const tissues: Tissue[] = JSON.parse(fig.dataset.tissues!);
+    const slider = fig.querySelector<HTMLInputElement>("input")!;
+
+    const update = () => {
+      const tr = Number(slider.value);
+      const n = Math.floor(SPAN / tr);
+      const pulses = fig.querySelector(".pulses")!;
+      pulses.replaceChildren();
+      for (let k = 0; k <= n; k++) {
+        const l = document.createElementNS(NS, "line");
+        l.setAttribute("x1", String(x(k * tr)));
+        l.setAttribute("x2", String(x(k * tr)));
+        l.setAttribute("y1", String(T - 6));
+        l.setAttribute("y2", String(B));
+        pulses.append(l);
+      }
+      const label = document.createElementNS(NS, "text");
+      label.setAttribute("x", String(x(0) + 4));
+      label.setAttribute("y", String(T - 12));
+      label.textContent = "90° pulses, one every TR";
+      pulses.append(label);
+
+      const sticks = fig.querySelector(".sticks")!;
+      sticks.replaceChildren();
+      tissues.forEach((t, j) => {
+        const top = 1 - Math.exp(-tr / t.t1);
+        // Before the first pulse, M rests at M0; each pulse drops it to 0.
+        let d = `M${x(0)},${y(1)}L${x(0)},${y(0)}`;
+        for (let k = 0; k <= n; k++) {
+          const t0 = k * tr;
+          const t1 = Math.min(SPAN, t0 + tr);
+          for (let i = 1; i <= 24; i++) {
+            const ms = t0 + ((t1 - t0) * i) / 24;
+            d += `L${x(ms).toFixed(1)},${y(1 - Math.exp(-(ms - t0) / t.t1)).toFixed(1)}`;
+          }
+          if (t1 < SPAN || t0 + tr === SPAN) d += `L${x(t1).toFixed(1)},${y(0)}`;
+        }
+        fig.querySelector(`.curve.${t.key}`)!.setAttribute("d", d);
+        // The sticks: what each pulse tips, side by side for the two tissues.
+        const w = Math.max(2, Math.min(7, ((R - L) * tr) / SPAN / 5));
+        for (let k = 0; k <= n; k++) {
+          const h = k === 0 ? 1 : top;
+          const rect = document.createElementNS(NS, "rect");
+          rect.setAttribute("x", (x(k * tr) + 2 + j * (w + 1)).toFixed(1));
+          rect.setAttribute("width", w.toFixed(1));
+          rect.setAttribute("y", y(h).toFixed(1));
+          rect.setAttribute("height", ((B - T) * h).toFixed(1));
+          rect.setAttribute("class", t.key);
+          sticks.append(rect);
+        }
+        fig.querySelector(`.sig-${t.key}`)!.textContent = `${Math.round(top * 100)} % of M₀`;
+      });
+      fig.querySelector(".tr")!.textContent =
+        tr >= 1000 ? `${(tr / 1000).toFixed(2).replace(/\.?0+$/, "")} s` : `${tr} ms`;
+    };
+
+    slider.addEventListener("input", update);
+    update();
+  }
+</script>

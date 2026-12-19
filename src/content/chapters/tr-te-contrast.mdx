@@ -1,0 +1,212 @@
+---
+title: TR, TE and contrast
+description: An image needs the pulse repeated many times. How the time between pulses and the time before listening decide which tissues look bright.
+order: 4
+minutes: 10
+brief:
+  - An image needs the pulse repeated many times. TR is the time between pulses; TE is the time from a pulse to the measurement.
+  - T1 and T2 belong to the tissue, but TR and TE are set by whoever runs the scan.
+  - A short TR catches tissues at different stages of their recovery, so T1 shows. Short T1 is bright.
+  - A long TE lets tissues decay by different amounts, so T2 shows. Long T2 is bright.
+  - A long TR and a short TE play both down, leaving the proton density.
+---
+
+import Deeper from "../../components/Deeper.astro";
+import Quiz from "../../components/Quiz.astro";
+import Repetition from "../../components/Repetition.astro";
+import Takeaway from "../../components/Takeaway.astro";
+import Weighting from "../../components/Weighting.astro";
+
+The [previous chapter](../relaxation/) followed the magnetisation after a single pulse. A single
+pulse is not enough to make an image, though, and the way the pulses are repeated and the signal
+read decides what the image shows. Two times control it, TR and TE. They are the first settings on
+any scanner's console.
+
+## One pulse is not enough
+
+<Takeaway>
+  One pulse gives one signal from everything in the coil, with no clue as to where it came from. An
+  image needs the sequence repeated many times, each time with a different spatial encoding.
+</Takeaway>
+
+The FID that follows a pulse sums the signal of every proton the coil sees. To place that signal in
+space, a sequence uses gradients, which make the frequency and phase of the spins depend on
+position (a later chapter explains how). Each repetition records one view of that encoding, and an
+image needs typically 128 to 512 of them, so the pulse is sent again and again.
+
+Single-shot methods such as echo-planar imaging gather a whole image after one pulse, at a cost in
+quality. They too come later.
+
+## TR: the time between pulses
+
+<Takeaway>
+  The **repetition time**, TR, is the time from one pulse to the next. A pulse can only tip the
+  magnetisation that has recovered since the last one: a fraction $1 - e^{-\text{TR}/T_1}$ of $M_0$.
+</Takeaway>
+
+Each 90° pulse lays $M_z$ flat. It then grows back with $T_1$ until the next pulse, which can only
+tip what has come back by then:
+
+$$
+M_z(\text{TR}) = M_0 \left(1 - e^{-\text{TR}/T_1}\right).
+$$
+
+The first pulse, from rest, tips the whole of $M_0$. Every later one finds the magnetisation in the
+same, partly recovered state. Change TR below, and compare a tissue with a short $T_1$ with one
+with a long $T_1$.
+
+<Repetition caption="A train of 90° pulses. After the first one, each pulse finds the same partial recovery: the sticks show what each pulse tips, and so how much signal it gives. With a short TR, the tissue with the long T1 has barely recovered, so the two differ the most. With a long TR, both have nearly recovered." />
+
+A tissue whose magnetisation cannot keep up with the pulses is called **saturated**: it gives
+little signal, and looks dark. This is why fluid, with its long $T_1$, is dark on images made with a
+short TR.
+
+## TE: when to listen
+
+<Takeaway>
+  The **echo time**, TE, is the time from the pulse to the moment the signal is read. By then, the
+  transverse magnetisation has lost a fraction of itself, down to $e^{-\text{TE}/T_2}$.
+</Takeaway>
+
+The signal is not read the instant the pulse ends. The electronics need a moment to switch from
+sending to receiving, and the gradients need time to encode position and form an **echo**, which
+is what is actually measured. During that time, $M_{xy}$ decays.
+
+In a spin-echo sequence, a 180° pulse undoes the dephasing due to the magnet, so the decay up to
+TE is set by $T_2$. In a gradient-echo sequence, nothing undoes it, and the decay is set by $T_2^*$.
+This chapter assumes a spin echo.
+
+## The signal equation
+
+<Takeaway>
+  The signal of a tissue is $S \propto N(\text{H}) \left(1 - e^{-\text{TR}/T_1}\right)
+  e^{-\text{TE}/T_2}$: three factors, and so three ways for two tissues to differ.
+</Takeaway>
+
+Put the two stages together. The pulse tips what has recovered by TR, and what was tipped then
+decays until TE:
+
+$$
+S \propto N(\text{H}) \left(1 - e^{-\text{TR}/T_1}\right) e^{-\text{TE}/T_2} .
+$$
+
+The first factor, $N(\text{H})$, is the **proton density**: how many mobile hydrogen nuclei a tissue
+holds per unit volume, and therefore how large its $M_0$ is. CSF, almost pure water, has the most
+of the tissues of the brain; white matter has about 30 % fewer.
+
+The signal is a relative number. A scanner scales its images so that the display looks right, and
+what a radiologist reads is how tissues compare with each other, the **contrast**.
+
+## Choosing what the image shows
+
+<Takeaway>
+  Short TR and short TE give a **T1-weighted** image. Long TR and long TE give a **T2-weighted**
+  image. Long TR and short TE give a **proton-density** image.
+</Takeaway>
+
+Each setting turns one factor of the equation up or down:
+
+- **A long TR**, several times $T_1$, lets every tissue recover almost fully. The $T_1$ factor tends
+  to 1, and $T_1$ no longer matters.
+- **A short TR**, comparable to the tissues' $T_1$, catches them at different stages of recovery. The
+  $T_1$ differences show, and a short $T_1$ is bright. Too short, and every tissue is saturated and
+  dark.
+- **A short TE**, much shorter than $T_2$, leaves no time to decay. The $T_2$ factor tends to 1, and
+  $T_2$ no longer matters.
+- **A long TE**, comparable to $T_2$, lets tissues decay by different amounts. The $T_2$ differences
+  show, and a long $T_2$ is bright, but every tissue has lost signal, so the image is noisier.
+
+Try the three classic settings below, then move off them.
+
+<Weighting caption="The signal equation in two stages, for typical brain tissues and fat at 1.5 T. Left, each tissue recovers towards its own proton density until the pulse at TR. Right, on a shorter time axis, what that pulse tipped decays until the echo at TE. The squares are the grey levels an image would show, scaled so that the brightest tissue is white." />
+
+| Image          | TR                      | TE              | Bright                        | Dark         |
+| -------------- | ----------------------- | --------------- | ----------------------------- | ------------ |
+| T1-weighted    | short, about 400–700 ms | short, 10–20 ms | fat; white matter above grey  | fluid        |
+| Proton density | long, over 2000 ms      | short, 10–30 ms | tissues with the most protons | air, bone    |
+| T2-weighted    | long, over 2000 ms      | long, 80–120 ms | fluid, oedema                 | white matter |
+
+<Deeper title="The TR and TE that bring out two tissues the most">
+
+For two tissues with the same proton density, the difference in their $T_1$ factor,
+$e^{-\text{TR}/T_{1b}} - e^{-\text{TR}/T_{1a}}$, is largest at
+
+$$
+\text{TR}^\star = \frac{\ln(T_{1a}/T_{1b})}{1/T_{1b} - 1/T_{1a}} ,
+$$
+
+a value between the two $T_1$. For white matter (700 ms) and grey matter (1100 ms), it is about
+870 ms. The same reasoning on the $T_2$ factor gives the best TE between two $T_2$: about 84 ms for
+white matter (75 ms) and grey matter (95 ms). Real protocols trade these optima against signal,
+scan time and the other tissues in the image.
+
+</Deeper>
+
+## Check your understanding
+
+<Quiz
+  question="Who sets TR and TE?"
+  options={[
+    "They are properties of the tissue",
+    "Whoever runs the scan, in the sequence's settings",
+    "The field strength alone",
+  ]}
+  answer={1}
+>
+  $T_1$ and $T_2$ belong to the tissue; TR and TE are timings of the sequence, chosen for what the
+  image should show.
+</Quiz>
+
+<Quiz
+  question="To bring out differences in T1, you would use"
+  options={["A short TR", "A long TR", "A long TE"]}
+  answer={0}
+>
+  A short TR catches tissues before they have recovered, at different stages depending on their
+  $T_1$. A long TR lets them all recover and hides the difference.
+</Quiz>
+
+<Quiz
+  question="A TR of 4 s and a TE of 100 ms give an image weighted by"
+  options={["T1", "T2", "Proton density"]}
+  answer={1}
+>
+  The long TR removes most of the $T_1$ effect, and the long TE lets $T_2$ differences show.
+</Quiz>
+
+<Quiz
+  question="Why not make TR as short as possible, to scan faster?"
+  options={[
+    "Tissues would have no time to recover, and the signal would vanish",
+    "The image would become T2-weighted",
+    "The RF pulse would no longer be at resonance",
+  ]}
+  answer={0}
+>
+  With TR much shorter than $T_1$, each pulse finds almost no $M_z$ to tip. Fast sequences get
+  around this with flip angles below 90°, which leave part of $M_z$ in place.
+</Quiz>
+
+<Quiz
+  question="On a T2-weighted image of the brain, which is brightest?"
+  options={["White matter", "Grey matter", "Cerebrospinal fluid"]}
+  answer={2}
+>
+  CSF has by far the longest $T_2$, so it keeps the most signal at a long TE.
+</Quiz>
+
+<Quiz
+  question="TE goes from 20 to 100 ms, everything else equal. The image becomes"
+  options={["Brighter overall", "Darker overall, with more T2 contrast", "Exactly the same"]}
+  answer={1}
+>
+  Every tissue decays more by the later echo, but those with a short $T_2$ decay the most, so the
+  differences between them grow.
+</Quiz>
+
+## Further reading
+
+- R. H. Hashemi, W. G. Bradley and C. J. Lisanti, _MRI: The Basics_, Lippincott Williams &
+  Wilkins, chapter "TR, TE, and Tissue Contrast", which this chapter follows.
+- D. W. McRobbie, E. A. Moore, M. J. Graves and M. R. Prince, _MRI from Picture to Proton_,
+  Cambridge University Press, for weighting and its trade-offs.

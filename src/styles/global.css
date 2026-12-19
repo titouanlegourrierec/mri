@@ -140,12 +140,10 @@ canvas {
   font-variant-numeric: tabular-nums;
 }
 
-/* On a phone, a wide table scrolls sideways instead of widening the page. */
-@media (max-width: 640px) {
-  .prose table {
-    display: block;
-    overflow-x: auto;
-  }
+/* A table wider than the column, on a phone, scrolls sideways in its
+   wrapper (added at build time in astro.config.mjs). */
+.table-wrap {
+  overflow-x: auto;
 }
 
 .prose th {

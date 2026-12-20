@@ -4,9 +4,10 @@
  * two consecutive stages for four tissues: on the left, the recovery of
  * Mz (scaled by proton density) up to the next pulse at TR; on the right,
  * on its own, shorter time axis, the decay of what that pulse tipped, up
- * to the echo at TE. The squares show each tissue's grey level, scaled so
- * that the brightest is white, as a scanner's display would.
+ * to the echo at TE. A brain slice below takes each tissue's grey level,
+ * scaled so that the brightest is white, as a scanner's display would.
  */
+import BrainSlice from "./BrainSlice.astro";
 import { PRESETS as presets, TISSUES } from "../lib/tissues";
 
 interface Props {
@@ -98,16 +99,25 @@ const G = { a0: 40, a1: 318, b0: 16, b1: 286, top: 30, bot: 200, trMax: 5000, te
       </button>
     ))}
   </div>
-  <div class="tiles">
-    {tissues.map((t) => (
-      <div class:list={["tile", t.key]} data-key={t.key}>
-        <div class="square" />
-        <span class="name">{t.name}</span>
-        <span class="val" />
-      </div>
-    ))}
+  <div class="image">
+    <div class="slice">
+      <BrainSlice
+        labels={false}
+        label="An axial slice of a brain, with the grey levels of the chosen TR and TE"
+      />
+    </div>
+    <div class="side">
+      <p class="verdict"></p>
+      <ul class="tiles">
+        {tissues.map((t) => (
+          <li class:list={["tile", t.key]} data-key={t.key}>
+            <span class="name">{t.name}</span>
+            <span class="val" />
+          </li>
+        ))}
+      </ul>
+    </div>
   </div>
-  <p class="verdict"></p>
   {caption && <figcaption class="fig-caption">{caption}</figcaption>}
 </figure>
 
@@ -166,26 +176,36 @@ const G = { a0: 40, a1: 318, b0: 16, b1: 286, top: 30, bot: 200, trMax: 5000, te
     fill: var(--fg);
     font-weight: 700;
   }
-  .tiles {
+  /* The slice, with the verdict and the tissues' signals beside it, or
+     under it on narrow screens. */
+  .image {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 0.75rem;
+    grid-template-columns: minmax(0, 15rem) minmax(0, 1fr);
+    gap: 1.5rem;
+    align-items: center;
     margin-top: 1.25rem;
   }
-  .tile {
+  .tiles {
     display: grid;
-    gap: 0.15rem;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.5rem;
+    margin: 0.9rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .tile {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.45rem 0.7rem;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--bg);
     font-size: 0.85rem;
   }
-  .square {
-    aspect-ratio: 2 / 1;
-    border-radius: 10px;
-    background: rgb(var(--g) var(--g) var(--g));
-    border: 1px solid var(--line);
-    margin-bottom: 0.35rem;
-  }
   .name {
-    font-weight: 600;
+    font-weight: 650;
+    color: var(--heading);
   }
   .name::before {
     content: "";
@@ -197,21 +217,33 @@ const G = { a0: 40, a1: 318, b0: 16, b1: 286, top: 30, bot: 200, trMax: 5000, te
     background: var(--c);
   }
   .val {
-    color: var(--muted);
+    color: var(--fg);
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
   }
   .verdict {
-    margin-top: 0.9rem;
-    font-weight: 600;
+    margin: 0;
+    font-weight: 650;
+    color: var(--heading);
   }
   @media (max-width: 560px) {
+    .image {
+      grid-template-columns: 1fr;
+    }
+    .slice {
+      max-width: 15rem;
+      margin-inline: auto;
+    }
+  }
+  @media (max-width: 400px) {
     .tiles {
-      grid-template-columns: repeat(2, 1fr);
+      grid-template-columns: 1fr;
     }
   }
 </style>
 
 <script>
+  import { slicePainter } from "../scripts/brain-slice";
   import { signal, weighting, type Tissue } from "../lib/tissues";
 
   type Geometry = Record<"a0" | "a1" | "b0" | "b1" | "top" | "bot" | "trMax" | "teMax", number>;
@@ -222,6 +254,7 @@ const G = { a0: 40, a1: 318, b0: 16, b1: 286, top: 30, bot: 200, trMax: 5000, te
     const trIn = fig.querySelector<HTMLInputElement>("input.tr")!;
     const teIn = fig.querySelector<HTMLInputElement>("input.te")!;
     const presets = [...fig.querySelectorAll<HTMLButtonElement>(".preset")];
+    const paint = slicePainter(fig.querySelector<HTMLElement>(".brain-slice")!);
     const xa = (ms: number) => g.a0 + ((g.a1 - g.a0) * ms) / g.trMax;
     const xb = (ms: number) => g.b0 + ((g.b1 - g.b0) * ms) / g.teMax;
     const y = (m: number) => g.bot - (g.bot - g.top) * m;
@@ -251,10 +284,11 @@ const G = { a0: 40, a1: 318, b0: 16, b1: 286, top: 30, bot: 200, trMax: 5000, te
         set(`g.${t.key} .dec`, { d: dec });
         set(`g.${t.key} .at-tr`, { cx: xa(tr).toFixed(1), cy: y(start).toFixed(1) });
         set(`g.${t.key} .at-te`, { cx: xb(te).toFixed(1), cy: y(signals[i]).toFixed(1) });
-        const tile = fig.querySelector<HTMLElement>(`.tile[data-key=${t.key}]`)!;
-        tile.style.setProperty("--g", String(Math.round(10 + 240 * (signals[i] / brightest))));
-        tile.querySelector(".val")!.textContent = `${Math.round(signals[i] * 100)} % of M₀`;
+        fig.querySelector(`.tile[data-key=${t.key}] .val`)!.textContent =
+          `${Math.round(signals[i] * 100)} %`;
       });
+      const shade = Object.fromEntries(tissues.map((t, i) => [t.key, signals[i] / brightest]));
+      paint({ gm: shade.gm, wm: shade.wm, csf: shade.csf, fat: shade.fat });
       set(".tr-line", { x1: xa(tr), x2: xa(tr) });
       set(".tr-t", { x: xa(tr) + 4 });
       set(".te-line", { x1: xb(te), x2: xb(te) });

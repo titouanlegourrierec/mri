@@ -154,11 +154,11 @@ const { caption } = Astro.props;
         ctx.lineTo(mx + 8, top + 10);
         ctx.fill();
       }
-      ctx.font = "600 13px ui-sans-serif, system-ui, sans-serif";
+      ctx.font = "600 13px Manrope, ui-sans-serif, system-ui, sans-serif";
       ctx.textAlign = "center";
       ctx.fillText("M", mx, base + 16);
       ctx.fillStyle = faint;
-      ctx.font = "12px ui-sans-serif, system-ui, sans-serif";
+      ctx.font = "12px Manrope, ui-sans-serif, system-ui, sans-serif";
       ctx.fillText(
         m > 0.02 ? (w < 520 ? "net" : "net magnetisation") : "M = 0",
         mx,

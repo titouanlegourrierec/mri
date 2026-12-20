@@ -42,6 +42,18 @@ under the owner's personal site (`titouanlegourrierec/titouanlegourrierec.github
 - Chapters may follow a textbook's outline, but the prose and figures are
   original: never copy a book's text, tables or figures. Credit the source
   under "Further reading".
-- The look is minimal and modern: one reading column, system fonts, one
-  accent, no sidebar. Light and dark follow the visitor's setting.
+- The look is minimal and modern: one reading column, one accent, no
+  sidebar. Light and dark follow the visitor's setting.
+- It follows the author's personal site (titouanlegourrierec.github.io), so
+  the two read as one person's work: Manrope (self-hosted in `src/fonts/`,
+  the same files), blue-grey text, `#0277bd` with a sky-blue `#29b6f6` for
+  underlines, a floating frosted pill as top bar from 1024px, section titles
+  underlined in sky blue, white cards with squircle corners (`.squircle`,
+  inside `@supports (corner-shape: squircle)`), tinted buttons, and an
+  author card in the footer (`public/author.webp`, the personal site's
+  photo). Change them together with the personal site.
+- Canvas text does not inherit CSS fonts: name Manrope in every `ctx.font`.
+  `fitCanvas` redraws once the font has loaded.
+- The personal site's emoji images are not used here: their permission
+  covers that site only.
 - Unfinished content is marked `TODO`.

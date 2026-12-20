@@ -47,6 +47,9 @@ export function fitCanvas(
   };
   new ResizeObserver(resize).observe(canvas);
   resize(false);
+  // Canvas text does not wait for web fonts: draw again once Manrope is in,
+  // or a still frame keeps the fallback face.
+  document.fonts?.ready.then(() => onResize?.());
   return {
     ctx,
     width: () => canvas.clientWidth,

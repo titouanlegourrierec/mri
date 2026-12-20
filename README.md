@@ -30,6 +30,7 @@ make build    # the static site, in dist/
 | `src/scripts/animate.ts` | the animation loop and canvas helpers figures share  |
 | `src/lib/tissues.ts`     | typical T1, T2 and proton densities, and the signal  |
 | `src/styles/global.css`  | the whole look: colour tokens, type, figure controls |
+| `src/fonts/`             | Manrope, the personal site's typeface (SIL OFL 1.1)  |
 | `public/`                | files copied as they are (the favicon)               |
 
 To add a chapter, create the next file in `src/content/chapters/` with its

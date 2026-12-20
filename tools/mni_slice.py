@@ -24,9 +24,17 @@ repository.
 
 The PNG holds tissue fractions, not grey levels, so a figure can paint the
 slice for any timing: its top half has grey matter in red, white matter in
-green and CSF in blue; its bottom half has fat (the scalp) in red. Each is
+green and CSF in blue; its bottom half has fat (the scalp) in red and oedema
+in green. Each is
 0 to 255 for 0 to 100 % of the pixel. Bone and air are what is left, and
 give no signal.
+
+The oedema is not in the template: it is added here, for chapter 5, as a
+patch in the frontal white matter of the patient's left. Like the
+vasogenic oedema around a tumour, it spreads through the white matter and
+spares the cortex, so its map is the white matter's fraction times a soft,
+irregular blob; that fraction of white matter becomes oedema. Figures that
+do not show it paint it as white matter.
 
 The slice is axial, 12 mm above the MNI origin: the frontal horns of the
 lateral ventricles, the caudate, the putamen and the thalamus. It is in the
@@ -59,6 +67,8 @@ ANCHORS = {
     "horn": (5, 14),
     "white": (-22, 30),
 }
+OEDEMA = (-27, 24)  # mm, MNI: centre of the patch
+OEDEMA_R = 15  # mm, mean radius
 
 
 def main():
@@ -85,7 +95,15 @@ def main():
     # right, which has the largest x when the affine's x step is positive.
     flip = affine[0, 0] > 0
     to_img = lambda a: np.fliplr(np.flipud(a.T)) if flip else np.flipud(a.T)
-    maps = [to_img(a) for a in (gm, wm, csf, fat)]
+    # The oedema: an irregular blob, soft at its edge, through the white matter.
+    xs = affine[0, 3] + np.arange(t1.shape[0])[:, None]
+    ys = affine[1, 3] + np.arange(t1.shape[1])[None, :]
+    dx, dy = xs - OEDEMA[0], ys - OEDEMA[1]
+    ang = np.arctan2(dy, dx)
+    radius = OEDEMA_R * (1 + 0.22 * np.sin(3 * ang + 0.7) + 0.14 * np.cos(5 * ang + 2.1) + 0.08 * np.sin(8 * ang))
+    blob = 1 / (1 + np.exp((np.hypot(dx, dy) - radius) / 2.2))
+    oedema = wm * blob
+    maps = [to_img(a) for a in (gm, wm, csf, fat, oedema)]
 
     # Crop to the head, with a margin.
     head = (maps[3] > 0.05) | (to_img(total) > 0.05)
@@ -99,7 +117,7 @@ def main():
         Image.fromarray((a * 255).round().astype(np.uint8)).resize((w * SCALE, h * SCALE), Image.BICUBIC)
     )
     top = np.dstack([up(maps[0]), up(maps[1]), up(maps[2])])
-    bottom = np.dstack([up(maps[3]), np.zeros_like(top[..., 0]), np.zeros_like(top[..., 0])])
+    bottom = np.dstack([up(maps[3]), np.minimum(up(maps[4]), top[..., 1]), np.zeros_like(top[..., 0])])
     PNG.parent.mkdir(parents=True, exist_ok=True)
     Image.fromarray(np.vstack([top, bottom]).astype(np.uint8), "RGB").save(PNG, optimize=True)
 
@@ -127,6 +145,7 @@ def main():
         return ring + 0.5, (inside + brain) / 2 + 0.5, gm_edge + 1.5, row + 0.5
 
     anchors = {name: where(*xy) for name, xy in ANCHORS.items()}
+    anchors["oedema"] = where(*OEDEMA)
     ring, _, _, row = layers(40)
     anchors["scalp"] = [ring, row]
     _, bone, _, row = layers(20)

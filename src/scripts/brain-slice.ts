@@ -6,7 +6,9 @@
  * tissues' signals weighted by their fractions, plus a faint grain of noise.
  */
 
-export type Signals = { gm: number; wm: number; csf: number; fat: number };
+/** Each tissue's signal, 0 to 1. Without `oedema`, the patch of oedema in
+    the maps is painted as the white matter it sits in. */
+export type Signals = { gm: number; wm: number; csf: number; fat: number; oedema?: number };
 
 type Maps = { width: number; height: number; tissue: Uint8ClampedArray; fat: Uint8ClampedArray };
 
@@ -61,9 +63,16 @@ export function slicePainter(root: HTMLElement) {
     }
     draw = (s) => {
       const { tissue, fat } = maps;
+      const oedema = s.oedema ?? s.wm;
       for (let i = 0, p = 0; i < grain.length; i++, p += 4) {
+        const oed = fat[p + 1];
         const v =
-          (tissue[p] * s.gm + tissue[p + 1] * s.wm + tissue[p + 2] * s.csf + fat[p] * s.fat) / 255;
+          (tissue[p] * s.gm +
+            (tissue[p + 1] - oed) * s.wm +
+            oed * oedema +
+            tissue[p + 2] * s.csf +
+            fat[p] * s.fat) /
+          255;
         const g = 10 + 238 * Math.min(1, v) + grain[i];
         out.data[p] = out.data[p + 1] = out.data[p + 2] = g;
         out.data[p + 3] = 255;

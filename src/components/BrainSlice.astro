@@ -7,26 +7,28 @@
  *
  * The slice is a canvas that a figure paints with src/scripts/brain-slice.ts,
  * giving each tissue's signal. With `labels`, the main structures are named
- * on both sides, with leader lines.
+ * on both sides, with leader lines; with `oedema`, only the patch of oedema
+ * that the maps hold for chapter 5 is named.
  */
 import { BRAIN_SLICE as S } from "../lib/brain-slice";
 import src from "../assets/brain-slice.png?url";
 
 interface Props {
   labels?: boolean;
+  oedema?: boolean;
   label?: string;
 }
 
-const { labels = true, label = "An axial slice of a brain" } = Astro.props;
+const { labels = true, oedema = false, label = "An axial slice of a brain" } = Astro.props;
 const W = S.width;
 const H = S.height;
-const M = labels ? 78 : 0;
+const M = labels ? 78 : oedema ? 46 : 0;
 const A = S.anchors;
 const left = -M + 1;
 const right = W + M - 1;
 
 /** Names on the image's left (the patient's right) and right, top to bottom. */
-const names = [
+const anatomy = [
   { text: "Scalp fat", x: left, y: 40, at: A.scalp },
   { text: "Skull", x: left, y: 68, at: A.skull },
   { text: "Ventricle", x: left, y: 104, at: A.horn },
@@ -36,6 +38,7 @@ const names = [
   { text: "Putamen", x: right, y: 96, at: A.putamen },
   { text: "Thalamus", x: right, y: 124, at: A.thalamus },
 ];
+const names = labels ? anatomy : oedema ? [{ text: "Oedema", x: right, y: 30, at: A.oedema }] : [];
 const CHAR = 5.6; // average advance of a label character, in viewBox units
 ---
 
@@ -46,19 +49,18 @@ const CHAR = 5.6; // average advance of a label character, in viewBox units
     style={`left: ${(100 * M) / (W + 2 * M)}%; width: ${(100 * W) / (W + 2 * M)}%`}
   ></canvas>
   <svg viewBox={`${-M} 0 ${W + 2 * M} ${H}`} aria-hidden="true">
-    {labels &&
-      names.map((n) => {
-        const end = n.x < 0 ? n.x + n.text.length * CHAR + 3 : n.x - n.text.length * CHAR - 3;
-        return (
-          <g>
-            <polyline points={`${end},${n.y - 3.5} ${n.at[0]},${n.at[1]}`} />
-            <circle cx={n.at[0]} cy={n.at[1]} r="1.7" />
-            <text x={n.x} y={n.y} text-anchor={n.x < 0 ? "start" : "end"}>
-              {n.text}
-            </text>
-          </g>
-        );
-      })}
+    {names.map((n) => {
+      const end = n.x < 0 ? n.x + n.text.length * CHAR + 3 : n.x - n.text.length * CHAR - 3;
+      return (
+        <g>
+          <polyline points={`${end},${n.y - 3.5} ${n.at[0]},${n.at[1]}`} />
+          <circle cx={n.at[0]} cy={n.at[1]} r="1.7" />
+          <text x={n.x} y={n.y} text-anchor={n.x < 0 ? "start" : "end"}>
+            {n.text}
+          </text>
+        </g>
+      );
+    })}
     <text class="side" x="5" y={H - 6}>
       R
     </text>

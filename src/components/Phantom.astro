@@ -1,12 +1,13 @@
 ---
 /**
- * A schematic axial slice of a head, drawn from simple shapes (not from any
- * real scan): scalp fat, skull, CSF around the brain and in the
- * ventricles, a cortex of grey matter with sulci, white matter, deep grey
- * nuclei, and one patch of oedema. Each region's grey level is the
- * spin-echo signal of its tissue for the chosen TR and TE, scaled so that
- * the brightest is white, as a scanner's display would.
+ * A real-looking axial slice of a brain with a patch of oedema in the
+ * frontal white matter of the patient's left (the image's right). The
+ * slice is cut from the MNI ICBM 2009c template; the oedema is added by
+ * tools/mni_slice.py. Each tissue takes the spin-echo signal of the chosen
+ * TR and TE, scaled so that the brightest is white, as a scanner's display
+ * would; skull bone and air stay dark.
  */
+import BrainSlice from "./BrainSlice.astro";
 import { PRESETS, TISSUES } from "../lib/tissues";
 
 interface Props {
@@ -14,75 +15,18 @@ interface Props {
 }
 
 const { caption } = Astro.props;
-const CX = 150;
-const CY = 172;
-
-/** A closed path around the centre, radius r(theta) on an ellipse. */
-const blob = (rx: number, ry: number, k: (a: number) => number, cx = CX, cy = CY, n = 360) => {
-  let d = "";
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * 2 * Math.PI;
-    const f = k(a);
-    d += `${i ? "L" : "M"}${(cx + rx * f * Math.cos(a)).toFixed(1)},${(cy + ry * f * Math.sin(a)).toFixed(1)}`;
-  }
-  return d + "Z";
-};
-// Sulci: narrow inward dips of the cortex; white matter dips with them.
-const sulcus = (a: number) => Math.max(0, Math.cos(17 * a + 0.4)) ** 8;
-const cortex = blob(106, 130, (a) => 1 - 0.09 * sulcus(a));
-const white = blob(106, 130, (a) => 0.79 - 0.13 * Math.max(0, Math.cos(17 * a + 0.4)) ** 2);
-const lesion = blob(
-  17,
-  15,
-  (a) => 1 + 0.18 * Math.sin(3 * a) + 0.1 * Math.cos(5 * a + 1),
-  204,
-  128,
-  90,
-);
-
 const tissues = ["fat", "bone", "csf", "gm", "wm", "oedema"].map((k) => TISSUES[k]);
 ---
 
 <figure class="fig wide phantom" data-tissues={JSON.stringify(tissues)}>
   <div class="ph-grid">
-    <svg
-      class="slice"
-      viewBox="0 0 300 344"
-      role="img"
-      aria-label="A schematic axial slice of a head"
-    >
-      <rect class="air" width="300" height="344" rx="12"></rect>
-      <ellipse class="t-fat" cx={CX} cy={CY} rx="134" ry="158"></ellipse>
-      <ellipse class="t-bone" cx={CX} cy={CY} rx="122" ry="146"></ellipse>
-      <ellipse class="t-csf" cx={CX} cy={CY} rx="112" ry="136"></ellipse>
-      <path class="t-gm" d={cortex}></path>
-      <path class="t-wm" d={white}></path>
-      {/* The fissure between the hemispheres, front and back. */}
-      <rect class="t-csf" x={CX - 2} y={CY - 136} width="4" height="92"></rect>
-      <rect class="t-csf" x={CX - 2} y={CY + 64} width="4" height="72"></rect>
-      {/* Deep grey nuclei, then the lateral ventricles. */}
-      <ellipse class="t-gm" cx={CX - 24} cy={CY + 26} rx="15" ry="20"></ellipse>
-      <ellipse class="t-gm" cx={CX + 24} cy={CY + 26} rx="15" ry="20"></ellipse>
-      <ellipse class="t-gm" cx={CX - 20} cy={CY - 32} rx="9" ry="13"></ellipse>
-      <ellipse class="t-gm" cx={CX + 20} cy={CY - 32} rx="9" ry="13"></ellipse>
-      <ellipse
-        class="t-csf"
-        cx={CX - 11}
-        cy={CY - 14}
-        rx="8"
-        ry="36"
-        transform={`rotate(14 ${CX - 11} ${CY - 14})`}
-      ></ellipse>
-      <ellipse
-        class="t-csf"
-        cx={CX + 11}
-        cy={CY - 14}
-        rx="8"
-        ry="36"
-        transform={`rotate(-14 ${CX + 11} ${CY - 14})`}
-      ></ellipse>
-      <path class="t-oedema" d={lesion}></path>
-    </svg>
+    <div class="slice">
+      <BrainSlice
+        labels={false}
+        oedema
+        label="An axial slice of a brain with a patch of oedema, in the grey levels of the chosen TR and TE"
+      />
+    </div>
     <ul class="legend">
       {tissues.map((t) => (
         <li data-key={t.key}>
@@ -121,17 +65,7 @@ const tissues = ["fat", "bone", "csf", "gm", "wm", "oedema"].map((k) => TISSUES[
     gap: 1.5rem;
     align-items: center;
   }
-  .slice {
-    display: block;
-    width: 100%;
-    height: auto;
-  }
-  .air {
-    fill: rgb(0 0 0);
-  }
-  .slice [class^="t-"],
   .sw {
-    fill: rgb(var(--g) var(--g) var(--g));
     background: rgb(var(--g) var(--g) var(--g));
   }
   .legend {
@@ -174,6 +108,7 @@ const tissues = ["fat", "bone", "csf", "gm", "wm", "oedema"].map((k) => TISSUES[
 </style>
 
 <script>
+  import { slicePainter } from "../scripts/brain-slice";
   import { signal, weighting, type Tissue } from "../lib/tissues";
 
   for (const fig of document.querySelectorAll<HTMLElement>(".phantom")) {
@@ -181,6 +116,7 @@ const tissues = ["fat", "bone", "csf", "gm", "wm", "oedema"].map((k) => TISSUES[
     const trIn = fig.querySelector<HTMLInputElement>("input.tr")!;
     const teIn = fig.querySelector<HTMLInputElement>("input.te")!;
     const presets = [...fig.querySelectorAll<HTMLButtonElement>(".preset")];
+    const paint = slicePainter(fig.querySelector<HTMLElement>(".brain-slice")!);
 
     const update = () => {
       const tr = Number(trIn.value);
@@ -189,12 +125,12 @@ const tissues = ["fat", "bone", "csf", "gm", "wm", "oedema"].map((k) => TISSUES[
       const brightest = Math.max(...s, 1e-6);
       tissues.forEach((t, i) => {
         const g = String(Math.round(255 * (s[i] / brightest)));
-        fig.querySelectorAll<SVGElement | HTMLElement>(`.t-${t.key}`).forEach((el) => {
-          el.style.setProperty("--g", g);
-        });
+        fig.querySelector<HTMLElement>(`.sw.t-${t.key}`)!.style.setProperty("--g", g);
         fig.querySelector(`li[data-key=${t.key}] .val`)!.textContent =
           `${Math.round(s[i] * 100)} % of M₀`;
       });
+      const shade = Object.fromEntries(tissues.map((t, i) => [t.key, s[i] / brightest]));
+      paint({ gm: shade.gm, wm: shade.wm, csf: shade.csf, fat: shade.fat, oedema: shade.oedema });
       fig.querySelector(".tr-v")!.textContent = `${tr} ms`;
       fig.querySelector(".te-v")!.textContent = `${te} ms`;
       fig.querySelector(".verdict")!.textContent = weighting(tr, te);

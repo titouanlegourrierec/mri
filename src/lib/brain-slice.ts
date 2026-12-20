@@ -11,6 +11,7 @@ export const BRAIN_SLICE = {
     thalamus: [99.5, 105.5],
     horn: [83.5, 75.5],
     white: [110.5, 59.5],
+    oedema: [115.5, 65.5],
     scalp: [23.5, 50.5],
     skull: [24.5, 70.5],
     cortex: [20.5, 130.5],

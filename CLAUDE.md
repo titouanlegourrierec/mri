@@ -60,6 +60,10 @@ under the owner's personal site (`titouanlegourrierec/titouanlegourrierec.github
   stays out of this repository: its header says where to get it. The
   template's licence asks for its copyright notice wherever it is used:
   keep it in the script's header and in every caption that shows the slice.
+  The PNG also holds a patch of oedema, which is not in the template: the
+  script adds it in the frontal white matter for chapter 5's figure, and
+  every other figure paints it as white matter. Say so in any caption that
+  shows it.
   Never edit the generated files by hand.
 - Canvas text does not inherit CSS fonts: name Manrope in every `ctx.font`.
   `fitCanvas` redraws once the font has loaded.

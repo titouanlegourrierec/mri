@@ -52,6 +52,15 @@ under the owner's personal site (`titouanlegourrierec/titouanlegourrierec.github
   inside `@supports (corner-shape: squircle)`), tinted buttons, and an
   author card in the footer (`public/author.webp`, the personal site's
   photo). Change them together with the personal site.
+- The brain slice (`BrainSlice.astro`, used by chapter 1's T1 figure) is
+  painted from `src/assets/brain-slice.png`, a map of each tissue's
+  fraction per pixel, by `src/scripts/brain-slice.ts`, so it shows any
+  timing. `tools/mni_slice.py` generates the PNG and `src/lib/brain-slice.ts`
+  (its size and the label anchors) from the MNI ICBM 2009c template, which
+  stays out of this repository: its header says where to get it. The
+  template's licence asks for its copyright notice wherever it is used:
+  keep it in the script's header and in every caption that shows the slice.
+  Never edit the generated files by hand.
 - Canvas text does not inherit CSS fonts: name Manrope in every `ctx.font`.
   `fitCanvas` redraws once the font has loaded.
 - The personal site's emoji images are not used here: their permission

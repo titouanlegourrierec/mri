@@ -2,11 +2,12 @@
 /**
  * T1 recovery in four tissues, Mz(t) = 1 - exp(-t / T1), after the
  * magnetisation has been set to zero. Move the time cursor (or press Play)
- * and the squares below show each tissue's grey level if it were imaged at
- * that moment: early on fat is bright and fluid dark, the basis of a
- * T1-weighted image; much later everything has recovered and the contrast
- * is gone. T1 values are typical, rounded, from the literature.
+ * and the brain slice below takes each tissue's grey level if it were
+ * imaged at that moment: early on fat is bright and fluid dark, the basis
+ * of a T1-weighted image; much later everything has recovered and the
+ * contrast is gone. T1 values are typical, rounded, from the literature.
  */
+import BrainSlice from "./BrainSlice.astro";
 interface Props {
   caption?: string;
 }
@@ -73,18 +74,22 @@ const tissues = [
       3 T
     </button>
   </div>
-  <div class="tiles">
-    {tissues.map((t) => (
-      <div class="tile" data-key={t.key}>
-        <span class:list={["swatch-dot", t.key]} />
-        <div class="square" />
-        <span class="name">{t.name}</span>
-        <span class="val" />
-        <span class="t1" />
-      </div>
-    ))}
+  <div class="anatomy">
+    <BrainSlice label="An axial slice of a brain, in the grey levels of the chosen moment" />
+    <div class="side">
+      <p class="tiles-note">How each tissue would look if imaged now</p>
+      <ul class="tiles">
+        {tissues.map((t) => (
+          <li class="tile" data-key={t.key}>
+            <span class:list={["swatch-dot", t.key]} />
+            <span class="name">{t.name}</span>
+            <span class="val" />
+            <span class="t1" />
+          </li>
+        ))}
+      </ul>
+    </div>
   </div>
-  <p class="tiles-note">How each tissue would look if imaged now</p>
   {caption && <figcaption class="fig-caption">{caption}</figcaption>}
 </figure>
 
@@ -135,26 +140,32 @@ const tissues = [
   .sep {
     flex: 1;
   }
+  /* The slice, with the tissues listed beside it, or under it on narrow
+     screens. */
+  .anatomy {
+    display: grid;
+    grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
+    gap: 1.25rem;
+    align-items: center;
+    margin-top: 1.25rem;
+  }
   .tiles {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 0.75rem;
-    margin-top: 1.25rem;
+    gap: 0.6rem;
+    margin: 0.6rem 0 0;
+    padding: 0;
+    list-style: none;
   }
   .tile {
     display: grid;
-    grid-template-columns: auto 1fr;
-    gap: 0.15rem 0.5rem;
+    grid-template-columns: auto 1fr auto;
+    gap: 0.1rem 0.5rem;
     align-items: center;
-    font-size: 0.85rem;
-  }
-  .square {
-    grid-column: 1 / -1;
-    aspect-ratio: 2 / 1;
-    border-radius: 10px;
-    background: rgb(var(--g) var(--g) var(--g));
+    padding: 0.5rem 0.75rem;
     border: 1px solid var(--line);
-    margin-bottom: 0.35rem;
+    border-radius: 12px;
+    background: var(--bg);
+    font-size: 0.85rem;
   }
   .swatch-dot {
     width: 0.6rem;
@@ -163,32 +174,43 @@ const tissues = [
     background: var(--c);
   }
   .name {
+    font-weight: 650;
+    color: var(--heading);
+  }
+  .val {
+    color: var(--fg);
     font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
   }
   .t1 {
-    grid-column: 1 / -1;
+    grid-column: 2 / -1;
     color: var(--faint);
     font-size: 0.78rem;
   }
-  .val {
-    grid-column: 1 / -1;
-    color: var(--muted);
-    font-variant-numeric: tabular-nums;
-  }
   .tiles-note {
-    margin-top: 0.4rem;
+    margin: 0;
     font-size: 0.8rem;
     color: var(--faint);
   }
-  @media (max-width: 560px) {
+  @media (max-width: 640px) {
+    .anatomy {
+      grid-template-columns: 1fr;
+    }
     .tiles {
       grid-template-columns: repeat(2, 1fr);
+    }
+  }
+  @media (max-width: 480px) {
+    .tiles {
+      grid-template-columns: 1fr;
     }
   }
 </style>
 
 <script>
   import { animate } from "../scripts/animate";
+  import { slicePainter } from "../scripts/brain-slice";
 
   const L = 44;
   const R = 610;
@@ -206,6 +228,7 @@ const tissues = [
     const play = fig.querySelector<HTMLButtonElement>(".play")!;
     const fields = [...fig.querySelectorAll<HTMLButtonElement>(".field")];
     const cursor = fig.querySelector<SVGGElement>(".cursor")!;
+    const paint = slicePainter(fig.querySelector<HTMLElement>(".brain-slice")!);
     let field = "1.5";
     let playing = false;
 
@@ -227,12 +250,13 @@ const tissues = [
       const ms = Number(slider.value);
       cursor.setAttribute("transform", `translate(${x(ms)} 0)`);
       fig.querySelector(".cursor-t")!.textContent = `${(ms / 1000).toFixed(1)} s`;
+      const m: Record<string, number> = {};
       for (const t of tissues) {
-        const m = 1 - Math.exp(-ms / t.t1[field]);
-        const tile = fig.querySelector<HTMLElement>(`.tile[data-key=${t.key}]`)!;
-        tile.style.setProperty("--g", String(Math.round(12 + 236 * m)));
-        tile.querySelector(".val")!.textContent = `${Math.round(m * 100)} % of M₀`;
+        m[t.key] = 1 - Math.exp(-ms / t.t1[field]);
+        fig.querySelector(`.tile[data-key=${t.key}] .val`)!.textContent =
+          `${Math.round(m[t.key] * 100)} %`;
       }
+      paint({ gm: m.gm, wm: m.wm, csf: m.csf, fat: m.fat });
     };
 
     const live = animate(fig, (dt) => {

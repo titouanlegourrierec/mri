@@ -1,0 +1,110 @@
+---
+/**
+ * An axial slice of the brain at the level of the deep grey nuclei, as a
+ * scanner shows it: seen from the feet, front at the top, the patient's
+ * right on the image's left. It is cut from the MNI ICBM 2009c template,
+ * an average of 152 adult brains (tools/mni_slice.py).
+ *
+ * The slice is a canvas that a figure paints with src/scripts/brain-slice.ts,
+ * giving each tissue's signal. With `labels`, the main structures are named
+ * on both sides, with leader lines.
+ */
+import { BRAIN_SLICE as S } from "../lib/brain-slice";
+import src from "../assets/brain-slice.png?url";
+
+interface Props {
+  labels?: boolean;
+  label?: string;
+}
+
+const { labels = true, label = "An axial slice of a brain" } = Astro.props;
+const W = S.width;
+const H = S.height;
+const M = labels ? 78 : 0;
+const A = S.anchors;
+const left = -M + 1;
+const right = W + M - 1;
+
+/** Names on the image's left (the patient's right) and right, top to bottom. */
+const names = [
+  { text: "Scalp fat", x: left, y: 40, at: A.scalp },
+  { text: "Skull", x: left, y: 68, at: A.skull },
+  { text: "Ventricle", x: left, y: 104, at: A.horn },
+  { text: "Grey matter", x: left, y: 142, at: A.cortex },
+  { text: "White matter", x: right, y: 40, at: A.white },
+  { text: "Caudate", x: right, y: 68, at: A.caudate },
+  { text: "Putamen", x: right, y: 96, at: A.putamen },
+  { text: "Thalamus", x: right, y: 124, at: A.thalamus },
+];
+const CHAR = 5.6; // average advance of a label character, in viewBox units
+---
+
+<div class="brain-slice" data-src={src} role="img" aria-label={label}>
+  <canvas
+    width={W * S.scale}
+    height={H * S.scale}
+    style={`left: ${(100 * M) / (W + 2 * M)}%; width: ${(100 * W) / (W + 2 * M)}%`}
+  ></canvas>
+  <svg viewBox={`${-M} 0 ${W + 2 * M} ${H}`} aria-hidden="true">
+    {labels &&
+      names.map((n) => {
+        const end = n.x < 0 ? n.x + n.text.length * CHAR + 3 : n.x - n.text.length * CHAR - 3;
+        return (
+          <g>
+            <polyline points={`${end},${n.y - 3.5} ${n.at[0]},${n.at[1]}`} />
+            <circle cx={n.at[0]} cy={n.at[1]} r="1.7" />
+            <text x={n.x} y={n.y} text-anchor={n.x < 0 ? "start" : "end"}>
+              {n.text}
+            </text>
+          </g>
+        );
+      })}
+    <text class="side" x="5" y={H - 6}>
+      R
+    </text>
+    <text class="side" x={W - 5} y={H - 6} text-anchor="end">
+      L
+    </text>
+  </svg>
+</div>
+
+<style>
+  .brain-slice {
+    position: relative;
+  }
+  canvas {
+    position: absolute;
+    top: 0;
+    height: 100%;
+    border-radius: 10px;
+    background: #000;
+  }
+  svg {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+  text {
+    fill: var(--muted);
+    font-family: var(--font);
+    font-size: 10.5px;
+    font-weight: 600;
+  }
+  .side {
+    fill: rgb(255 255 255 / 0.75);
+    font-size: 9px;
+    font-weight: 700;
+  }
+  polyline {
+    fill: none;
+    stroke: var(--accent-line);
+    stroke-width: 0.7;
+  }
+  circle {
+    fill: var(--accent-line);
+    stroke: #fff;
+    stroke-width: 0.6;
+  }
+</style>
